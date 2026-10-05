@@ -1,0 +1,24 @@
+name: Build Windows preview
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-dev.txt pyinstaller==6.16.0
+      - run: python -m pip install --no-deps -e .
+      - run: python -m pytest -q
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+      - run: python -m PyInstaller --noconfirm --windowed --name DekkoTools --collect-all dekko_tools --collect-all PySide6 packaging/launch.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DekkoTools-Windows-preview
+          path: dist/DekkoTools/

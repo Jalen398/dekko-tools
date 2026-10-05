@@ -1,10 +1,9 @@
 import json
-from pathlib import Path
 
 import pytest
 
 from dekko_tools.core.config import Settings, load_settings, save_settings
-from dekko_tools.core.navigation import Navigation, Suite, Module
+from dekko_tools.core.navigation import Module, Navigation, Suite
 from dekko_tools.services.telemetry import RateTracker
 
 
