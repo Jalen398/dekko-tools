@@ -1,11 +1,14 @@
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import "components"
 
 ApplicationWindow {
     id: window
-    width: 1400; height: 940; minimumWidth: 860; minimumHeight: 600
+    width: Math.min(1400, Screen.desktopAvailableWidth)
+    height: Math.min(940, Screen.desktopAvailableHeight)
+    minimumWidth: Math.min(640, Screen.desktopAvailableWidth)
+    minimumHeight: Math.min(340, Screen.desktopAvailableHeight)
     visible: true; title: "Dekko Tools"
     color: backend.theme === "Deep Blue" ? "#0b1627" : "#080d15"
     font.family: "Segoe UI"
@@ -22,7 +25,7 @@ ApplicationWindow {
         height: 68; color: "#0b121d"
         RowLayout {
             anchors.fill: parent; anchors.leftMargin: 24; anchors.rightMargin: 24; spacing: 16
-            Text { text: "D / DEKKO"; color: "#60d9ee"; font.pixelSize: 21; Layout.preferredWidth: 176 }
+            Text { text: window.width < 1000 ? "D /" : "D / DEKKO"; color: "#60d9ee"; font.pixelSize: 21; Layout.preferredWidth: window.width < 1000 ? 44 : 176 }
             Flickable {
                 Layout.fillWidth: true; Layout.fillHeight: true; clip: true; contentWidth: tabs.implicitWidth
                 Row {
@@ -47,22 +50,25 @@ ApplicationWindow {
     RowLayout {
         anchors.fill: parent; spacing: 0
         Rectangle {
-            visible: backend.suiteId === "pc_tools"; Layout.preferredWidth: 212; Layout.fillHeight: true; color: "#0b121d"
-            ColumnLayout {
-                anchors.fill: parent; anchors.margins: 20; spacing: 12
-                Text { text: "PC TOOLS"; color: "#9bafc5"; font.pixelSize: 11; Layout.topMargin: 22; Layout.bottomMargin: 20 }
+            visible: backend.suiteId === "pc_tools"; Layout.preferredWidth: window.width < 1000 ? 88 : 212; Layout.fillHeight: true; color: "#0b121d"
+            ScrollView {
+              id: sidebarScroll; anchors.fill: parent; clip: true; contentWidth: availableWidth
+              ColumnLayout {
+                width: sidebarScroll.availableWidth - 24; x: 12; spacing: 12
+                Text { text: window.width < 1000 ? "PC" : "PC TOOLS"; color: "#9bafc5"; font.pixelSize: 11; Layout.topMargin: 22; Layout.bottomMargin: 20 }
                 Repeater {
                     model: backend.modules
                     ActionButton {
                         required property var modelData
-                        text: modelData.title; selected: backend.moduleId === modelData.id; Layout.fillWidth: true
+                        text: window.width < 1000 ? modelData.title.substring(0, 2).toUpperCase() : modelData.title; Accessible.name: modelData.title; ToolTip.visible: hovered; ToolTip.text: modelData.title; selected: backend.moduleId === modelData.id; Layout.fillWidth: true
                         onClicked: backend.selectModule(modelData.id)
                     }
                 }
                 Item { Layout.fillHeight: true }
-                Text { text: "LOCAL WORKSPACE"; color: "#9bafc5"; font.pixelSize: 11 }
-                Text { text: "Your PC. Your control."; color: "#9bafc5"; font.pixelSize: 12 }
-                Text { text: "DEVELOPMENT BUILD"; color: "#60d9ee"; font.pixelSize: 10; Layout.topMargin: 12 }
+                Text { visible: window.width >= 1000; text: "LOCAL WORKSPACE"; color: "#9bafc5"; font.pixelSize: 11 }
+                Text { visible: window.width >= 1000; text: "Your PC. Your control."; color: "#9bafc5"; font.pixelSize: 12 }
+                Text { visible: window.width >= 1000; text: "DEVELOPMENT BUILD"; color: "#60d9ee"; font.pixelSize: 10; Layout.topMargin: 12 }
+              }
             }
         }
         ScrollView {
@@ -80,12 +86,12 @@ ApplicationWindow {
                 RowLayout {
                     Layout.fillWidth: true
                     ColumnLayout {
-                        spacing: 6
-                        Text { text: backend.suiteId === "pc_tools" && backend.moduleId === "dashboard" ? "Your system, in focus." : backend.pageTitle; color: "#edf5ff"; font.pixelSize: 30; font.weight: Font.Light }
-                        Text { text: backend.suiteId === "pc_tools" ? "Performance, storage and protection. Under your control." : "A separate workspace inside Dekko Tools."; color: "#9bafc5"; font.pixelSize: 13 }
+                        Layout.fillWidth: true; spacing: 6
+                        Text { text: backend.suiteId === "pc_tools" && backend.moduleId === "dashboard" ? "Your system, in focus." : backend.pageTitle; color: "#edf5ff"; font.pixelSize: 30; font.weight: Font.Light; Layout.fillWidth: true; wrapMode: Text.Wrap }
+                        Text { text: backend.suiteId === "pc_tools" ? "Performance, storage and protection. Under your control." : "A separate workspace inside Dekko Tools."; color: "#9bafc5"; font.pixelSize: 13; Layout.fillWidth: true; wrapMode: Text.Wrap }
                     }
                     Item { Layout.fillWidth: true }
-                    Text { visible: backend.suiteId === "pc_tools"; text: "●  " + backend.status; color: backend.status === "SYSTEM READY" ? "#7ce5ba" : "#9bafc5"; font.pixelSize: 11 }
+                    Text { visible: backend.suiteId === "pc_tools" && window.width >= 1000; text: "●  " + backend.status; color: backend.status === "SYSTEM READY" ? "#7ce5ba" : "#9bafc5"; font.pixelSize: 11 }
                 }
                 Loader {
                     Layout.fillWidth: true

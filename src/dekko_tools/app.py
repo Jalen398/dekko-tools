@@ -163,7 +163,13 @@ class Controller(QObject):
         if self._telemetry_id is not None:
             return
         def sample(cancel):
-            return {'metrics': self.service.sample(), 'adapters': self.service.adapters()}
+            metrics = self.service.sample()
+            try:
+                adapters = self.service.adapters()
+            except OSError:
+                adapters = []
+                metrics['warnings'] = (*metrics['warnings'], 'Adapter details unavailable')
+            return {'metrics': metrics, 'adapters': adapters}
         try:
             self._telemetry_id = self.tasks.submit('pc_tools', 'dashboard', sample)
         except RuntimeError:
@@ -185,6 +191,8 @@ class Controller(QObject):
             self._telemetry_id = None
             self._status = 'TELEMETRY UNAVAILABLE'
             self._metrics = {}
+            self._adapters = []
+            self._history = [*self._history, {'download': None, 'upload': None}][-60:]
             self.metricsChanged.emit()
             if not self._activity or self._activity[0]['message'] != 'Telemetry temporarily unavailable.':
                 self.record('Telemetry temporarily unavailable.')

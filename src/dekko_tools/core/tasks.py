@@ -1,6 +1,12 @@
-"""Bounded background tasks; results are drained only on the Qt event thread."""
-from concurrent.futures import ThreadPoolExecutor
-from threading import Event
+"""Bounded read-only tasks; results are drained only on the Qt event thread.
+
+A persistent daemon worker lets the process exit even if an OS read hangs.
+Do not use this pool for file mutations: those need a completion-safe lifecycle.
+Reads are serialized to preserve sampler thread affinity.
+"""
+from concurrent.futures import Future
+from queue import Queue
+from threading import Event, Thread
 from uuid import uuid4
 
 from PySide6.QtCore import QObject, QTimer, Signal
@@ -12,7 +18,9 @@ class TaskManager(QObject):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix='dekko')
+        self._queue = Queue()
+        self._worker = Thread(target=self._run, args=(self._queue,), name='dekko-read', daemon=True)
+        self._worker.start()
         self._tasks = {}
         self._closed = False
         self._timer = QTimer(self)
@@ -29,9 +37,21 @@ class TaskManager(QObject):
             raise RuntimeError('Worker capacity unavailable')
         task_id = uuid4().hex
         cancel = Event()
-        future = self._executor.submit(operation, cancel)
+        future = Future()
+        self._queue.put((future, operation, cancel))
         self._tasks[task_id] = (suite_id, module_id, cancel, future)
         return task_id
+
+    @staticmethod
+    def _run(queue):
+        while (work := queue.get()) is not None:
+            future, operation, cancel = work
+            if not future.set_running_or_notify_cancel():
+                continue
+            try:
+                future.set_result(operation(cancel))
+            except BaseException as exc:
+                future.set_exception(exc)
 
     def cancel(self, task_id):
         if task_id in self._tasks:
@@ -54,8 +74,10 @@ class TaskManager(QObject):
                 self.finished.emit(task_id, suite, module, result)
 
     def shutdown(self):
+        if self._closed:
+            return
         self._closed = True
         self._timer.stop()
         for task_id in list(self._tasks):
             self.cancel(task_id)
-        self._executor.shutdown(wait=False, cancel_futures=True)
+        self._queue.put(None)
