@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dekko-tools"
+version = "0.1.0"
+description = "A modular Windows control center"
+requires-python = ">=3.12"
+dependencies = ["PySide6>=6.8,<7", "psutil>=6,<8", "platformdirs>=4,<5"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10", "pytest-qt>=4,<5", "ruff>=0.11,<1"]
+package = ["pyinstaller>=6,<7"]
+
+[project.gui-scripts]
+dekko-tools = "dekko_tools.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+dekko_tools = ["ui/*.qml", "ui/components/*.qml"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+qt_api = "pyside6"
+
+[tool.ruff]
+line-length = 110
