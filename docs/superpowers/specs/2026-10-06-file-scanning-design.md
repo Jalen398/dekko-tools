@@ -1,6 +1,6 @@
 # Shared file scanning and Large Files
 
-Status: proposed design, ready for user review. No scanner or deletion implementation is claimed by this document.
+Status: approved by the user on 2026-10-06. Implementation plan prepared for review. No scanner or deletion implementation is claimed by this document.
 
 ## Purpose and scope
 

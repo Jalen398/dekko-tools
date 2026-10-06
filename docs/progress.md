@@ -25,3 +25,11 @@ Navigation, telemetry and task tests cover core behavior. No Windows-only functi
 - Local regression suite: 13 tests passed, including subprocess shutdown with a blocked read, partial telemetry failure and small-window geometry. Ruff passed. Remote CI is being rerun after these changes.
 
 Follow-up polish: suite-tab arrow navigation should stay within the tab bar; settings drafts should persist across page changes; corrupt configuration should not generate repeated recovery copies. Windows interactive scaling, keyboard/screen-reader navigation and packaged launch remain unverified.
+
+## 2026-10-06: file-scanning design and implementation plan
+
+The user approved the shared-scanning/Large Files design. The implementation plan is saved on `feature/file-scanning`, stacked on the core dashboard branch. Native execution with one independent whole-branch review is recommended; plan review/execution selection remains pending under the requested Superpowers workflow.
+
+Editable Figma Large Files frame: https://www.figma.com/design/flOR3IUImnB9uQyMWTslIl?node-id=9-23 . Main layout inspected; no raster UI layers. State examples: node 11:144. Starter MCP quota blocked the final state-board background/action polish and active sidebar text correction. See the plan for exact remaining work.
+
+No production scanner code was added in this planning milestone. Existing core CI evidence remains commit `70ee88cfa9b40ff609972b6a7aac3ff44e8f9365`: GitHub Actions run 37333149086 passed on Windows and Ubuntu. Interactive Windows validation and executable packaging remain pending.
