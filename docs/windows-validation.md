@@ -28,3 +28,5 @@ Still requires interactive validation:
 - [ ] Frozen installation and normal-user clean-machine launch.
 
 The current module performs metadata-only inspection and offers no removal. Directory identity rechecks detect observed replacements; concurrent filesystem changes are not an atomic snapshot. Any future destructive workflow needs separate handle-based validation, preview and explicit confirmation.
+
+Final automated evidence: [run 37944896574](https://github.com/Jalen398/dekko-tools/actions/runs/37944896574) passed Windows and Ubuntu tests and Ruff at commit `2157f491f7d0a48a88786d48408bbe763a115a0f`. This includes the directory-replacement and bundled-install regression fixes. Interactive checks above remain pending. Subsequent evidence-only documentation commits do not change the tested runtime or tests.

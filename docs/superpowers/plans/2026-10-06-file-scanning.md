@@ -102,14 +102,14 @@ Figma Starter MCP quota blocked the final polish call. Pending: give the state-e
 
 **Files:** `README.md`, `docs/progress.md`, `docs/windows-validation.md`, current CI workflow only if required by actual test failures.
 
-- [ ] Run `python -m pytest -q`, `ruff check .`, `git diff --check`. Verify every failure is resolved; inspect tracked files for accidental scan data/secrets.
-- [ ] Push the current tested milestone and open a draft PR against `feature/core-dashboard`. Verify Windows and Ubuntu CI at the exact head SHA; inspect and fix failures rather than treating local green as sufficient.
-- [ ] Request one independent branch review with the spec and this plan; fix important findings and add regression coverage for the failure modes found.
-- [ ] Record actual Windows CI evidence separately from interactive desktop checks. Verify junction tests on Windows when privileges permit; disclose skipped platform cases. No claim of clean-PC executable validation without that test.
-- [ ] Document working controls, resource limits and intentionally unavailable removal. Update plan checkboxes only for verified steps. Keep main stable and preserve the work branch for review.
+- [x] Run `python -m pytest -q`, `ruff check .`, `git diff --check`. Verify every failure is resolved; inspect tracked files for accidental scan data/secrets.
+- [x] Push the current tested milestone and open a draft PR against `feature/core-dashboard`. Verify Windows and Ubuntu CI at the exact head SHA; inspect and fix failures rather than treating local green as sufficient.
+- [x] Request one independent branch review with the spec and this plan; fix important findings and add regression coverage for the failure modes found.
+- [x] Record actual Windows CI evidence separately from interactive desktop checks. Verify junction tests on Windows when privileges permit; disclose skipped platform cases. No claim of clean-PC executable validation without that test.
+- [x] Document working controls, resource limits and intentionally unavailable removal. Update plan checkboxes only for verified steps. Keep main stable and preserve the work branch for review.
 
 ## Review and execution handoff
 
 Recommended method: native execution in the current session, followed by one independent whole-branch review. The five tasks share a small set of records and worker interfaces; one implementer can keep them consistent with less repeated context. Subagent-driven execution is the alternative if the user prefers per-task independent review.
 
-Tasks 1–4 implemented and verified. User approved native execution on 2026-10-06. Task 5 is completing cross-platform validation and documentation; independent review fixes have regression coverage.
+Tasks 1–5 implemented and verified. User approved native execution on 2026-10-06. Independent review corrections have regression coverage. Windows and Ubuntu CI passed at commit 2157f491f7d0a48a88786d48408bbe763a115a0f, run 37944896574. Interactive Windows and the documented Figma polish remain follow-ups; no executable release is claimed.
