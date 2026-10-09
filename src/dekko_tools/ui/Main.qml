@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import "components"
+import "pages"
 
 ApplicationWindow {
     id: window
@@ -72,7 +73,7 @@ ApplicationWindow {
             }
         }
         ScrollView {
-            id: scroll; Layout.fillWidth: true; Layout.fillHeight: true; clip: true
+            id: scroll; objectName: "mainContentScroll"; Layout.fillWidth: true; Layout.fillHeight: true; clip: true
             contentWidth: availableWidth
             ColumnLayout {
                 width: scroll.availableWidth - 56; x: 28; spacing: 22
@@ -95,7 +96,7 @@ ApplicationWindow {
                 }
                 Loader {
                     Layout.fillWidth: true
-                    sourceComponent: backend.suiteId !== "pc_tools" ? futureSuite : backend.moduleId === "dashboard" ? dashboard : backend.moduleId === "network" ? networkPage : backend.moduleId === "settings" ? settingsPage : upcomingTool
+                    sourceComponent: backend.suiteId !== "pc_tools" ? futureSuite : backend.moduleId === "dashboard" ? dashboard : backend.moduleId === "large_files" ? largeFilesPage : backend.moduleId === "network" ? networkPage : backend.moduleId === "settings" ? settingsPage : upcomingTool
                 }
                 Text { text: "DEKKO TOOLS  /  LIVE LOCAL READINGS  /  NO AUTOMATIC FILE CHANGES"; color: "#9bafc5"; font.pixelSize: 10; Layout.topMargin: 8; Layout.bottomMargin: 22; wrapMode: Text.Wrap; Layout.fillWidth: true }
             }
@@ -103,6 +104,10 @@ ApplicationWindow {
     }
     component Panel: Rectangle {
         color: "#101b29"; border.color: "#233549"; radius: 16
+    }
+    Component {
+        id: largeFilesPage
+        LargeFiles { files: backend.fileTools }
     }
     component NetworkPanel: Panel {
         implicitHeight: 270

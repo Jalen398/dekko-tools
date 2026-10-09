@@ -20,7 +20,7 @@ dekko-tools = "dekko_tools.app:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-dekko_tools = ["ui/*.qml", "ui/components/*.qml"]
+dekko_tools = ["ui/*.qml", "ui/components/*.qml", "ui/pages/*.qml"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

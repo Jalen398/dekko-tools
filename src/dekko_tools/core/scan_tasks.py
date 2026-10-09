@@ -55,7 +55,7 @@ class ScanTaskManager(QObject):
                     pass
             return False
         try:
-            future.set_result(operation(task_id, query, policy, cancel, emit))
+            future.set_result(operation(task_id, query, policy() if callable(policy) else policy, cancel, emit))
         except BaseException as exc:
             future.set_exception(exc)
 

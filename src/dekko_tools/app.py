@@ -10,6 +10,7 @@ from PySide6.QtCore import Property, QObject, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 
+from .bridge.file_tools import FileToolsBridge
 from .core.config import load_settings, save_settings
 from .core.navigation import Navigation
 from .core.tasks import TaskManager
@@ -31,6 +32,7 @@ class Controller(QObject):
         self.navigation = Navigation()
         self.config_path = config_path or user_config_path('DekkoTools', appauthor=False) / 'settings.json'
         self.settings, warning = load_settings(self.config_path)
+        self._file_tools = FileToolsBridge(self, settings_provider=lambda: self.settings)
         self._metrics = {}
         self._history = []
         self._adapters = []
@@ -52,6 +54,10 @@ class Controller(QObject):
         if start:
             self._timer.start()
             self.refresh()
+
+    @Property(QObject, constant=True)
+    def fileTools(self):
+        return self._file_tools
 
     @Property(str, notify=changed)
     def suiteId(self):
@@ -201,6 +207,7 @@ class Controller(QObject):
     def shutdown(self):
         self._timer.stop()
         self.tasks.shutdown()
+        self._file_tools.shutdown()
 
 
 def configure_logging():
