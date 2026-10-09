@@ -13,9 +13,17 @@ A modular Python/Qt desktop control center. This is an early development build, 
 - Midnight/Deep Blue preferences and reduced-motion controls, saved atomically in per-user configuration.
 - Command search (`Ctrl+K`), suite cycling (`Ctrl+Tab`), local recent activity and rotating application logs.
 
+## Large Files preview
+
+Open **PC Tools → Large Files**, choose a local Windows folder, then select **Start scan**. The minimum defaults to 100 MiB. Extensions are comma-separated (for example `.mp4, .zip`); subfolder paths are relative to the chosen folder. Dates use local `YYYY-MM-DD` boundaries. Blank optional fields are unbounded. Editing filters leaves the previous scan summary unchanged; **Scan again** applies them.
+
+Results sort numerically from largest to smallest on completion. Live rows are unsorted. Select a result for its full path and **Open folder**. Sizes are logical file lengths, not reclaimable disk space. Reliable hard-link identities count once. Cancellation preserves partial results; skipped and limited scans are explicitly labeled. Switching suites retains scan state and filter drafts while telemetry continues independently.
+
+**File removal is unavailable.** This read-only milestone skips protected Windows/application locations, configured exclusions, symlinks/junctions, reparse points, offline/cloud placeholders and nonregular files. Production scanning requires Windows and local fixed/removable storage; network/device paths are rejected. Limits are 100,000 matching files, 1,000,000 inspected entries and 10,000 pending directories; reaching any limit produces incomplete results. Paths stay in session memory and are not written to logs. A stalled filesystem read can delay cancellation, so a replacement scan waits for acknowledgement.
+
 ## Not implemented yet
 
-Storage Cleaner, Duplicate Finder, Large Files and Defender integration have clearly labeled roadmap pages. Ping, packet-loss monitoring, persisted connection history, startup registration and editable scan exclusions remain pending. No deletion or security-scan actions are enabled. Messenger Sender and Minecraft are independent reserved workspaces. The existing Messenger Sender has not been rebuilt or imported.
+Storage Cleaner, Duplicate Finder and Defender integration have clearly labeled roadmap pages. Ping, packet-loss monitoring, persisted connection history, startup registration and editable scan exclusions remain pending. No deletion or security-scan actions are enabled. Messenger Sender and Minecraft are independent reserved workspaces. The existing Messenger Sender has not been rebuilt or imported.
 
 ## Run on Windows
 
