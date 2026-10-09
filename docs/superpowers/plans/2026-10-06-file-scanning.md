@@ -1,6 +1,6 @@
 # Shared File Scanning and Large Files Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Deliver safe, cancellable local-file enumeration and a working Large Files preview inside PC Tools.
 
@@ -40,11 +40,11 @@ Tests: `tests/test_paths.py`, `tests/test_filesystem.py`, `tests/test_large_file
 
 `ScanQuery` follows the approved spec fields, with byte counts as integers, optional aware datetime bounds, tuple extensions/exclusions and optional subfolder. `FileEntry.identity` is `tuple[int, int] | None`; all records are frozen. `ScanResult` includes `entries: tuple[FileEntry, ...]`, `logical_bytes: int`, `skip_counts: dict[str, int]`, explicit outcome and aware start/end timestamps.
 
-- [ ] Write failing tests: `test_containment_is_component_aware` rejects `C:/Windows.old` only if separately excluded, while protecting `c:/WINDOWS/System32`; `test_namespace_and_unc_rejected`; `test_protected_root_and_descendant`; `test_link_in_root_ancestry`; `test_exclusion_cannot_be_overridden`; `test_invalid_query_bounds` rejects negative sizes, max below min, naive/inverted date bounds and escaped subfolder.
-- [ ] Run `python -m pytest tests/test_paths.py tests/test_windows_paths.py -q`; verify expected missing-interface failures.
-- [ ] Implement component-aware policy using the correct platform path flavour. Discover Windows known folders through supported Windows APIs; required discovery failure blocks scanning. Reject namespaces before normalization. Classify link/reparse/offline attributes without resolving through the link. Production non-Windows scanning stays unavailable; pure traversal tests use injected policies.
-- [ ] Run the targeted tests and `ruff check .`; verify success. Mark real Windows-only tests separately from attribute simulations.
-- [ ] Commit and push `feat: define validated scan records and protected path policy`.
+- [x] Write failing tests: `test_containment_is_component_aware` rejects `C:/Windows.old` only if separately excluded, while protecting `c:/WINDOWS/System32`; `test_namespace_and_unc_rejected`; `test_protected_root_and_descendant`; `test_link_in_root_ancestry`; `test_exclusion_cannot_be_overridden`; `test_invalid_query_bounds` rejects negative sizes, max below min, naive/inverted date bounds and escaped subfolder.
+- [x] Run `python -m pytest tests/test_paths.py tests/test_windows_paths.py -q`; verify expected missing-interface failures.
+- [x] Implement component-aware policy using the correct platform path flavour. Discover Windows known folders through supported Windows APIs; required discovery failure blocks scanning. Reject namespaces before normalization. Classify link/reparse/offline attributes without resolving through the link. Production non-Windows scanning stays unavailable; pure traversal tests use injected policies.
+- [x] Run the targeted tests and `ruff check .`; verify success. Mark real Windows-only tests separately from attribute simulations.
+- [x] Commit and push `feat: define validated scan records and protected path policy`.
 
 ## Task 2: Enumeration, filtering and result accounting
 
@@ -54,11 +54,11 @@ Tests: `tests/test_paths.py`, `tests/test_filesystem.py`, `tests/test_large_file
 
 The scanner sets scan outcome, totals, skip counts and timestamps. Emit accepted batches of at most 200 entries; final entries sort by `(-logical_bytes, normalized_path)`. Scan events carry a task ID before crossing the worker boundary. Progress counts every inspected entry, matches and classified skips. The iterator receives a task-local progress accumulator; no global state.
 
-- [ ] Write failing temporary-directory tests: `test_numeric_order_and_filters` creates 2-, 20-, 200-byte files and checks descending order and inclusive size bounds; `test_extensionless_and_casefolded_filters`; `test_date_boundaries`; `test_hardlinks_count_once`; `test_missing_identity_is_explicit`; `test_changed_file_skipped`; `test_permission_failure_preserves_other_results`; `test_link_not_followed`; `test_cancel_preserves_partial_results`; `test_limit_is_explicit` uses an injected test limit of three; `test_deep_tree_is_iterative`.
-- [ ] Run `python -m pytest tests/test_filesystem.py tests/test_large_files.py -q`; confirm meaningful failures before implementation.
-- [ ] Implement iterative traversal with `os.scandir` context managers, no recursion and a bounded in-memory pending-directory queue (10,000 entries). Recheck policy and metadata before accepting entries. Skip changed identities/size/mtime, closed paths and excluded children. Use a task-local set of reliable identities for accounting, bounded by the entry/work limits; enforce a separate traversal-work limit of 1,000,000 inspected entries with explicit incomplete outcome to bound bookkeeping.
-- [ ] Implement query filtering and progress reporting with monotonic elapsed time. A cancelled or limited result is always partial. Zero matches is valid completion. Logical sizes never claim reclaimable space.
-- [ ] Run targeted tests plus existing suite; commit and push `feat: scan and filter local files with explicit partial outcomes`.
+- [x] Write failing temporary-directory tests: `test_numeric_order_and_filters` creates 2-, 20-, 200-byte files and checks descending order and inclusive size bounds; `test_extensionless_and_casefolded_filters`; `test_date_boundaries`; `test_hardlinks_count_once`; `test_missing_identity_is_explicit`; `test_changed_file_skipped`; `test_permission_failure_preserves_other_results`; `test_link_not_followed`; `test_cancel_preserves_partial_results`; `test_limit_is_explicit` uses an injected test limit of three; `test_deep_tree_is_iterative`.
+- [x] Run `python -m pytest tests/test_filesystem.py tests/test_large_files.py -q`; confirm meaningful failures before implementation.
+- [x] Implement iterative traversal with `os.scandir` context managers, no recursion and a bounded in-memory pending-directory queue (10,000 entries). Recheck policy and metadata before accepting entries. Skip changed identities/size/mtime, closed paths and excluded children. Use a task-local set of reliable identities for accounting, bounded by the entry/work limits; enforce a separate traversal-work limit of 1,000,000 inspected entries with explicit incomplete outcome to bound bookkeeping.
+- [x] Implement query filtering and progress reporting with monotonic elapsed time. A cancelled or limited result is always partial. Zero matches is valid completion. Logical sizes never claim reclaimable space.
+- [x] Run targeted tests plus existing suite; commit and push `feat: scan and filter local files with explicit partial outcomes`.
 
 **Resource refinement for review:** stop with an explicit incomplete outcome at 1,000,000 inspected entries or 10,000 pending directories. These additional limits bound traversal bookkeeping while preserving session-only, in-memory paths. No spill files or silent truncation.
 
@@ -68,11 +68,11 @@ The scanner sets scan outcome, totals, skip counts and timestamps. Emit accepted
 
 **Produces:** `ScanTaskManager.start(query: ScanQuery, policy: PathPolicy) -> str`, `.cancel() -> None`, `.shutdown() -> None`; signals `event(str, object)`, `finished(str, object)`, `failed(str, str)`; `busy` property. `FileListModel.replace(entries: tuple[FileEntry, ...]) -> None`, `.append(entries) -> None`, `.entry_at(index: int) -> FileEntry | None`. Roles: path, relativePath, logicalBytes, modifiedText, extension.
 
-- [ ] Write failing Qt tests: `test_blocked_scan_does_not_block_telemetry`; `test_one_scan_admitted`; `test_cancel_waits_for_acknowledgement`; `test_stale_event_ignored`; `test_full_queue_cancellation_exits`; `test_close_during_blocked_read` (subprocess exits within three seconds); `test_model_roles_and_numeric_bytes`.
-- [ ] Run `python -m pytest tests/test_scan_tasks.py -q`; verify red.
-- [ ] Implement one dedicated daemon read worker with `Queue(maxsize=8)`, cancellation-aware put timeouts of 50 ms, and a Qt timer draining at 100 ms. Terminal results use a separate Future so cancellation cannot lose the completion event behind a full queue. Admit no replacement until acknowledgement; UI reports CANCELLING meanwhile. Closed managers drop late events. Preserve the telemetry manager unchanged.
-- [ ] Implement the list model with correct begin/end insert/reset calls only on the Qt thread. Final replacement uses the sorted snapshot; progressive rows are labelled unsorted while scanning.
-- [ ] Run tests and Ruff; commit and push `feat: isolate file scan lifecycle from live telemetry`.
+- [x] Write failing Qt tests: `test_blocked_scan_does_not_block_telemetry`; `test_one_scan_admitted`; `test_cancel_waits_for_acknowledgement`; `test_stale_event_ignored`; `test_full_queue_cancellation_exits`; `test_close_during_blocked_read` (subprocess exits within three seconds); `test_model_roles_and_numeric_bytes`.
+- [x] Run `python -m pytest tests/test_scan_tasks.py -q`; verify red.
+- [x] Implement one dedicated daemon read worker with `Queue(maxsize=8)`, cancellation-aware put timeouts of 50 ms, and a Qt timer draining at 100 ms. Terminal results use a separate Future so cancellation cannot lose the completion event behind a full queue. Admit no replacement until acknowledgement; UI reports CANCELLING meanwhile. Closed managers drop late events. Preserve the telemetry manager unchanged.
+- [x] Implement the list model with correct begin/end insert/reset calls only on the Qt thread. Final replacement uses the sorted snapshot; progressive rows are labelled unsorted while scanning.
+- [x] Run tests and Ruff; commit and push `feat: isolate file scan lifecycle from live telemetry`.
 
 ## Figma design reference
 
@@ -90,13 +90,13 @@ Figma Starter MCP quota blocked the final polish call. Pending: give the state-e
 
 **Produces:** `FileToolsBridge` owned by the application, exposing `model`, `state`, `progressText`, `querySummary`, `notice`, `selectedDetails`, `busy`; slots `startScan(root_url: QUrl, minimum_mib: str, maximum_mib: str, extensions: str, subfolder: str, modified_after: str, modified_before: str)`, `cancelScan()`, `selectRow(index: int)`, `openSelectedFolder()`. Reject non-file URLs and unsafe roots. QML controls keep draft fields separate from the immutable active query summary.
 
-- [ ] Read the saved Figma Large Files frame; verify editable layout and state examples before writing QML.
-- [ ] Write failing UI tests: `test_idle_has_no_fake_results`; `test_invalid_input_prevents_scan`; `test_navigation_preserves_scan`; `test_filter_draft_does_not_relabel_results`; `test_completed_cancelled_and_limit_copy`; `test_selection_shows_full_path`; `test_open_folder_revalidates_and_uses_structured_arguments`; `test_no_delete_action`; `test_narrow_layout_scrolls`.
-- [ ] Run `python -m pytest tests/test_file_tools_ui.py -q`; confirm expected failures.
-- [ ] Implement the bridge, using the native folder picker and Windows shell directory opening through a structured API (no shell string). Revalidate selected parent immediately before opening; do not execute the file. Handle missing/changed/protected locations with UI-safe errors.
-- [ ] Implement `LargeFiles.qml`: root/filter controls, explicit state/progress, Cancel, virtualized `ListView`, selected-file details and Open folder. Size defaults use MiB; blank max/date fields are unbounded. Dates use documented YYYY-MM-DD format converted once from local boundaries to aware timestamps. Keep filtering drafts when navigating away. Read-only notice: `Preview only. File removal is not available in this build.`
-- [ ] Wire composition and lifecycle in `app.py`; route `large_files` in Main.qml; include pages in package data. Keep new logic out of the existing dashboard controller.
-- [ ] Run UI and full test suite; inspect 1400×940 and 680×360 renders for clipping/focus/scroll issues. Commit and push `feat: add Large Files scan and preview workspace`.
+- [x] Read and inspect the editable main Figma Large Files frame before QML. State-board polish remains quota-blocked, as recorded above; specified states are implemented in the app.
+- [x] Write failing UI tests: `test_idle_has_no_fake_results`; `test_invalid_input_prevents_scan`; `test_navigation_preserves_scan`; `test_filter_draft_does_not_relabel_results`; `test_completed_cancelled_and_limit_copy`; `test_selection_shows_full_path`; `test_open_folder_revalidates_and_uses_structured_arguments`; `test_no_delete_action`; `test_narrow_layout_scrolls`.
+- [x] Run `python -m pytest tests/test_file_tools_ui.py -q`; confirm expected failures.
+- [x] Implement the bridge, using the native folder picker and Windows shell directory opening through a structured API (no shell string). Revalidate selected parent immediately before opening; do not execute the file. Handle missing/changed/protected locations with UI-safe errors.
+- [x] Implement `LargeFiles.qml`: root/filter controls, explicit state/progress, Cancel, virtualized `ListView`, selected-file details and Open folder. Size defaults use MiB; blank max/date fields are unbounded. Dates use documented YYYY-MM-DD format converted once from local boundaries to aware timestamps. Keep filtering drafts when navigating away. Read-only notice: `Preview only. File removal is not available in this build.`
+- [x] Wire composition and lifecycle in `app.py`; route `large_files` in Main.qml; include pages in package data. Keep new logic out of the existing dashboard controller.
+- [x] Run UI and full test suite; inspect 1400×940 and 680×360 renders for clipping/focus/scroll issues. Commit and push `feat: add Large Files scan and preview workspace`.
 
 ## Task 5: Windows validation and review
 
@@ -112,4 +112,4 @@ Figma Starter MCP quota blocked the final polish call. Pending: give the state-e
 
 Recommended method: native execution in the current session, followed by one independent whole-branch review. The five tasks share a small set of records and worker interfaces; one implementer can keep them consistent with less repeated context. Subagent-driven execution is the alternative if the user prefers per-task independent review.
 
-Plan is prepared for user review; implementation has not started.
+Tasks 1–4 implemented and verified. User approved native execution on 2026-10-06. Task 5 is completing cross-platform validation and documentation; independent review fixes have regression coverage.

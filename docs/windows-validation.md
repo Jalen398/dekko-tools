@@ -13,3 +13,18 @@ Pending until run on Windows:
 - [ ] Check Qt/QML dependencies and required third-party notices in the package.
 
 Defender, file deletion and startup registration are not implemented in this milestone and must receive separate Windows safety validation before activation.
+
+## File-scanning milestone
+
+Automated coverage includes Windows known-folder discovery and a real NTFS junction fixture. CI run [37944163603](https://github.com/Jalen398/dekko-tools/actions/runs/37944163603) passed those cases, but failed an unrelated QUrl string-separator test assertion; that assertion is corrected to compare Path objects. The corrected branch's Windows/Ubuntu results are available in [PR #2 checks](https://github.com/Jalen398/dekko-tools/pull/2/checks).
+
+Still requires interactive validation:
+
+- [ ] Native folder picker and Explorer opening with spaces/non-ASCII paths.
+- [ ] Large Files controls, keyboard selection, scrolling and 150%/200% scaling.
+- [ ] Cancellation and suite switching on slow/removable drives.
+- [ ] Provider-backed OneDrive/cloud placeholders: confirm metadata inspection never hydrates files.
+- [ ] DOS-device/SUBST/multiple-drive-letter aliases against protected folders; lexical checks alone are not canonical identity authorization.
+- [ ] Frozen installation and normal-user clean-machine launch.
+
+The current module performs metadata-only inspection and offers no removal. Directory identity rechecks detect observed replacements; concurrent filesystem changes are not an atomic snapshot. Any future destructive workflow needs separate handle-based validation, preview and explicit confirmation.
