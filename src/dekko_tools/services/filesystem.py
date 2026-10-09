@@ -25,11 +25,24 @@ def walk_files(task_id, query, policy, cancel, report, *, max_pending=10_000, ma
     if policy.check(start, root):
         raise ValueError('Subfolder is outside the allowed root.')
     queue = deque([(start, identity(start.lstat()))])
+    root_identity = identity(root.lstat())
     skipped = Counter()
     inspected = 0
     limit = ''
     began = time.monotonic()
     last_report = began - 1
+
+    def directory_changed(directory, expected):
+        # Recheck after opening enumeration and after child metadata reads.
+        # These checks detect observed replacement; they are not an atomic
+        # filesystem snapshot and must never authorize later deletion.
+        for path, known in ((root, root_identity), (directory, expected)):
+            current, reason = policy.inspect(path, root)
+            if reason or current is None:
+                return reason or 'unavailable'
+            if identity(current) != known or not stat.S_ISDIR(current.st_mode):
+                return 'changed'
+        return None
 
     def progress(force=False):
         nonlocal last_report
@@ -50,6 +63,10 @@ def walk_files(task_id, query, policy, cancel, report, *, max_pending=10_000, ma
                 continue
             try:
                 with os.scandir(directory) as children:
+                    reason = directory_changed(directory, expected)
+                    if reason:
+                        skipped[reason] += 1
+                        continue
                     for child in children:
                         if cancel.is_set():
                             break
@@ -59,6 +76,10 @@ def walk_files(task_id, query, policy, cancel, report, *, max_pending=10_000, ma
                         inspected += 1
                         path = Path(child.path)
                         info, reason = policy.inspect(path, root)
+                        changed = directory_changed(directory, expected)
+                        if changed:
+                            skipped[changed] += 1
+                            break
                         if reason or info is None:
                             skipped[reason or 'unavailable'] += 1
                         elif stat.S_ISDIR(info.st_mode):
@@ -68,6 +89,10 @@ def walk_files(task_id, query, policy, cancel, report, *, max_pending=10_000, ma
                             queue.append((path, identity(info)))
                         elif stat.S_ISREG(info.st_mode):
                             again, reason = policy.inspect(path, root)
+                            changed = directory_changed(directory, expected)
+                            if changed:
+                                skipped[changed] += 1
+                                break
                             if reason or again is None or fingerprint(info) != fingerprint(again):
                                 skipped[reason or 'changed'] += 1
                             else:

@@ -108,3 +108,40 @@ def test_work_and_directory_limits(tmp_path):
     assert result.outcome == "RESULT LIMIT REACHED"
     assert result.progress.limit_reason == "pending-directories"
     assert scan(tmp_path, max_inspected=2).outcome == "RESULT LIMIT REACHED"
+
+
+@pytest.mark.parametrize('replace_at', ['open', 'child_metadata'])
+def test_directory_replacement_is_skipped(tmp_path, monkeypatch, replace_at):
+    root = tmp_path / 'scope'
+    replacement = tmp_path / 'replacement'
+    root.mkdir()
+    replacement.mkdir()
+    (root / 'same.txt').write_text('original')
+    (replacement / 'same.txt').write_text('different contents')
+    original_scandir = os.scandir
+    original_inspect = PathPolicy.inspect
+    swapped = False
+
+    def swap():
+        nonlocal swapped
+        if not swapped:
+            root.rename(tmp_path / 'old-scope')
+            replacement.rename(root)
+            swapped = True
+
+    def opening(path):
+        if path == root and replace_at == 'open':
+            swap()
+        return original_scandir(path)
+
+    def inspecting(self, path, scan_root):
+        if path == root / 'same.txt' and replace_at == 'child_metadata':
+            swap()
+        return original_inspect(self, path, scan_root)
+
+    monkeypatch.setattr(os, 'scandir', opening)
+    monkeypatch.setattr(PathPolicy, 'inspect', inspecting)
+    result = scan(root)
+    assert not result.entries
+    assert result.outcome == 'COMPLETED WITH SKIPS'
+    assert dict(result.skip_counts)['changed'] >= 1

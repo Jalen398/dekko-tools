@@ -1,5 +1,6 @@
 """Persistent file-tool state and narrow, validated UI actions."""
 import logging
+import sys
 from datetime import date, datetime, time
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -117,6 +118,8 @@ class FileToolsBridge(QObject):
         exclusions = tuple(Path(p) for p in self._settings_provider().exclusions) if self._settings_provider else ()
         app_paths = (Path(__file__).parents[1], user_config_path('DekkoTools', appauthor=False),
                      user_log_path('DekkoTools', appauthor=False))
+        if getattr(sys, 'frozen', False):
+            app_paths = (*app_paths, Path(sys.executable).parent)
         return lambda: windows_policy(exclusions, app_paths)
 
     @Slot(QUrl, str, str, str, str, str, str)

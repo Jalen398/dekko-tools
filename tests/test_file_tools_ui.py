@@ -76,7 +76,7 @@ def test_selection_shows_full_path_and_open_folder_revalidates(qtbot, tmp_path):
     b.openSelectedFolder()
     qtbot.waitUntil(lambda: len(opened) == 1)
     assert isinstance(opened[0], QUrl)
-    assert opened[0].toLocalFile() == str(tmp_path)
+    assert Path(opened[0].toLocalFile()) == tmp_path
     file.unlink()
     b.openSelectedFolder()
     qtbot.waitUntil(lambda: b._open_task is None)
@@ -123,3 +123,19 @@ def test_no_delete_action():
     source = page.read_text()
     assert 'File removal is not available' in source
     assert 'onClicked: files.delete' not in source
+
+
+def test_frozen_installation_root_is_protected(qtbot, tmp_path, monkeypatch):
+    import sys
+    from dekko_tools.bridge import file_tools
+
+    install = tmp_path / 'DekkoTools'
+    monkeypatch.setattr(sys, 'frozen', True, raising=False)
+    monkeypatch.setattr(sys, 'executable', str(install / 'DekkoTools.exe'))
+    monkeypatch.setattr(file_tools, '__file__', str(install / '_internal' / 'dekko_tools' / 'bridge' / 'file_tools.py'))
+    monkeypatch.setattr(file_tools, 'windows_policy', lambda exclusions, app_paths: PathPolicy(protected=app_paths))
+    b = FileToolsBridge()
+    policy = b._policy_factory()()
+    assert policy.check(install / 'DekkoTools.exe', tmp_path) == 'protected'
+    assert policy.check(install / '_internal' / 'Qt6Core.dll', tmp_path) == 'protected'
+    b.shutdown()
