@@ -52,9 +52,9 @@ Use `python -m pytest <files> -q` and `ruff check .` within the configured devel
 - `DuplicateResult(task_id, groups: tuple[DuplicateGroup,...], outcome, started_at, finished_at, progress)` frozen; aware timestamps; redundant total is computed from groups.
 - `ReadRejected(reason: str)`, `ReadLimitReached`, `ReadCancelled` exceptions with path-free reasons.
 - `ReadBudget(limit: int)` mutable/task-local: `used`, `remaining`, `read(stream: GuardedStream, amount: int, cancel: Event) -> bytes`. Check cancellation, require amount in 1..1 MiB, reduce to remaining budget, count returned bytes. At zero remaining raise before calling stream. Reject a stream returning more than requested.
-- `GuardedStream` protocol: `read(amount: int) -> bytes`, `verify() -> None`; reader protocol `open(entry: FileEntry, root: Path) -> ContextManager[GuardedStream]`. Context manager owns closure. `verify` checks unchanged metadata/location; failures raise `ReadRejected`.
+- `GuardedStream` protocol: `read(amount: int) -> bytes`, `verify() -> None`; reader protocol `prepare(root: Path, root_identity: tuple[int, int]) -> None` before enumeration, then `open(entry: FileEntry, root: Path) -> ContextManager[GuardedStream]`. Preparation failure is a fatal `ReadProtectionUnavailable`, not a candidate skip (independent review correction). Context manager owns closure. `verify` checks unchanged metadata/location; failures raise `ReadRejected`.
 
-- [ ] Write `test_query_defaults_and_budget_bounds`, `test_group_distinct_identity_and_totals`, `test_records_are_frozen`, `test_budget_counts_actual_reads`, `test_budget_never_reads_after_limit`, `test_cancel_prevents_next_read`, `test_chunk_bound`. Representative assertions:
+- [x] Write `test_query_defaults_and_budget_bounds`, `test_group_distinct_identity_and_totals`, `test_records_are_frozen`, `test_budget_counts_actual_reads`, `test_budget_never_reads_after_limit`, `test_cancel_prevents_next_read`, `test_chunk_bound`. Representative assertions:
 
 ```python
 assert DuplicateQuery(ScanQuery(root, minimum_bytes=1024**2)).read_budget_bytes == 100 * 1024**3
@@ -63,10 +63,10 @@ assert budget.used == len(data_returned)
 assert counting_stream.max_request <= 1024**2
 ```
 
-- [ ] Run `python -m pytest tests/test_duplicate_models.py -q`. Expected: missing contracts fail before implementation.
-- [ ] Implement the interfaces above; accept an injected small `ReadBudget` in service tests independently of production query validation.
-- [ ] Run the targeted tests and Ruff. Expected: all pass, no findings.
-- [ ] Commit/push `feat: define duplicate scan contracts and bounded read accounting`.
+- [x] Run `python -m pytest tests/test_duplicate_models.py -q`. Expected: missing contracts fail before implementation.
+- [x] Implement the interfaces above; accept an injected small `ReadBudget` in service tests independently of production query validation.
+- [x] Run the targeted tests and Ruff. Expected: all pass, no findings.
+- [x] Commit/push `feat: define duplicate scan contracts and bounded read accounting`.
 
 ## Task 2: Guarded Windows content reader
 
@@ -74,25 +74,25 @@ assert counting_stream.max_request <= 1024**2
 
 **Interfaces:** `WindowsContentReader(policy: PathPolicy, *, api=None)` implements Task 1's reader protocol. `open(entry, root)` yields a guarded stream. `canonical_location(path: Path, *, allow_missing: bool = False) -> str` is an internal adapter operation returning a normalized volume-GUID path. `api=None` selects real Windows APIs; non-Windows production use raises capability-unavailable. The injected API seam supplies open/close, final-path, attributes/stat and read operations for deterministic tests.
 
-- [ ] Write tests proving `test_rejected_candidate_has_zero_content_reads`, `test_open_identity_matches_snapshot`, `test_final_path_must_stay_in_root`, `test_alias_cannot_enter_protected_root`, `test_replaced_ancestor_denied`, `test_cloud_or_reparse_handle_rejected`, `test_missing_required_canonical_root_fails_closed`, `test_missing_exclusion_uses_existing_ancestor`, `test_verify_detects_same_size_modification`, `test_handles_close_on_every_failure`.
-- [ ] Assert fake API content-read count is zero for all rejected candidates and live handles return to zero after each exit. Test unavailable canonicalization never falls back to lexical-only checks.
-- [ ] Run `python -m pytest tests/test_windows_reader.py -q`. Expected: missing-reader failures; native cases skip explicitly on non-Windows.
-- [ ] Implement `WindowsContentReader` using declared ctypes argument/return types. Open existing files with `GENERIC_READ`, `FILE_SHARE_READ`, `OPEN_EXISTING`, `FILE_FLAG_OPEN_REPARSE_POINT` and `FILE_FLAG_OPEN_NO_RECALL`; never add write/delete privileges or enable backup privileges. Reject unsafe handle attributes before data reads. Capture normal-user sharing failures as classified skips.
-- [ ] Derive normalized volume-GUID locations using `GetFinalPathNameByHandleW`; validate against canonical root/protection/exclusions and recheck ancestry. For non-existent configured protection/exclusion paths, canonicalize their nearest existing safe ancestor and append validated missing components; fail closed on inaccessible/ambiguous ancestry. Reject drive aliases that resolve into protected locations. Do not accept arbitrary user device-namespace input.
-- [ ] Compare snapshot identity/size/mtime with `os.fstat` on a descriptor created from the handle via `msvcrt.open_osfhandle`; use one ownership transfer and one close. Do not compare incompatible Python/native identity formats. Recheck handle metadata and final location in `verify`. Failed conversion must still close the original handle. Directory metadata handles use the directory flag, no privilege changes, and close promptly.
-- [ ] Add real Windows fixtures: `test_native_read_and_identity`, `test_native_writer_conflict`, `test_native_junction_rejected`, `test_native_subst_protection`, `test_native_reader_closes_handles`. Create SUBST only on a verified unused test drive letter, map a temporary fixture directory, and always remove that mapping in `finally`; skip with an explicit reason if no unused letter or permission exists. No personal drives/files are touched.
-- [ ] Run targeted tests and Ruff locally, then Windows CI on the pushed milestone (open the stacked draft PR now if needed to inspect native test runs). Expected: portable tests green; native cases run on Windows or report specific fixture skips. Provider-backed hydration is still an interactive gate.
-- [ ] Commit/push `feat: guard duplicate content reads with Windows handle validation`.
+- [x] Write tests proving `test_rejected_candidate_has_zero_content_reads`, `test_open_identity_matches_snapshot`, `test_final_path_must_stay_in_root`, `test_alias_cannot_enter_protected_root`, `test_replaced_ancestor_denied`, `test_cloud_or_reparse_handle_rejected`, `test_missing_required_canonical_root_fails_closed`, `test_missing_exclusion_uses_existing_ancestor`, `test_verify_detects_same_size_modification`, `test_handles_close_on_every_failure`.
+- [x] Assert fake API content-read count is zero for all rejected candidates and live handles return to zero after each exit. Test unavailable canonicalization never falls back to lexical-only checks.
+- [x] Run `python -m pytest tests/test_windows_reader.py -q`. Expected: missing-reader failures; native cases skip explicitly on non-Windows.
+- [x] Implement `WindowsContentReader` using declared ctypes argument/return types. Open existing files with `GENERIC_READ`, `FILE_SHARE_READ`, `OPEN_EXISTING`, `FILE_FLAG_OPEN_REPARSE_POINT` and `FILE_FLAG_OPEN_NO_RECALL`; never add write/delete privileges or enable backup privileges. Reject unsafe handle attributes before data reads. Capture normal-user sharing failures as classified skips.
+- [x] Derive normalized volume-GUID locations using `GetFinalPathNameByHandleW`; validate against canonical root/protection/exclusions and recheck ancestry. For non-existent configured protection/exclusion paths, canonicalize their nearest existing safe ancestor and append validated missing components; fail closed on inaccessible/ambiguous ancestry. Reject drive aliases that resolve into protected locations. Do not accept arbitrary user device-namespace input.
+- [x] Compare snapshot identity/size/mtime with `os.fstat` on a descriptor created from the handle via `msvcrt.open_osfhandle`; use one ownership transfer and one close. Do not compare incompatible Python/native identity formats. Recheck handle metadata and final location in `verify`. Failed conversion must still close the original handle. Directory metadata handles use the directory flag, no privilege changes, and close promptly.
+- [x] Add real Windows fixtures: `test_native_read_and_identity`, `test_native_writer_conflict`, `test_native_junction_rejected`, `test_native_subst_protection`, `test_native_reader_closes_handles`. Create SUBST only on a verified unused test drive letter, map a temporary fixture directory, and always remove that mapping in `finally`; skip with an explicit reason if no unused letter or permission exists. No personal drives/files are touched.
+- [x] Run targeted tests and Ruff locally, then Windows CI on the pushed milestone (open the stacked draft PR now if needed to inspect native test runs). Expected: portable tests green; native cases run on Windows or report specific fixture skips. Provider-backed hydration is still an interactive gate.
+- [x] Commit/push `feat: guard duplicate content reads with Windows handle validation`.
 
 ## Task 3: Size, SHA-256 and byte-verified grouping
 
 **Files:** create `services/duplicates.py`, `tests/test_duplicates.py`.
 
-**Interfaces:** `scan_duplicates(task_id: str, query: DuplicateQuery, policy: PathPolicy, cancel: Event, emit: Callable[[DuplicateEvent], bool], *, reader=None, budget=None, hash_factory=hashlib.sha256, max_candidates=100_000, max_pending=10_000, max_inspected=1_000_000) -> DuplicateResult`. A null reader creates `WindowsContentReader(policy)`; null budget creates `ReadBudget(query.read_budget_bytes)`. Test injection never changes production defaults.
+**Interfaces:** `scan_duplicates(task_id: str, query: DuplicateQuery, policy: PathPolicy, cancel: Event, emit: Callable[[DuplicateEvent], bool], *, reader=None, budget=None, hash_factory=hashlib.sha256, max_candidates=100_000, max_pending=10_000, max_inspected=1_000_000) -> DuplicateResult`. The service captures the validated root identity and prepares canonical protection before enumeration; preparation failure propagates to the coordinator error signal. A null reader creates `WindowsContentReader(policy)`; null budget creates `ReadBudget(query.read_budget_bytes)`. Test injection never changes production defaults.
 
-- [ ] Write `test_identical_bytes_different_names_group`, `test_same_name_or_size_is_not_equality`, `test_forced_hash_collision_byte_partitions`, `test_hardlinks_count_once`, `test_empty_files_zero_redundancy`, `test_unknown_identity_skipped`, `test_unique_sizes_never_opened`, `test_filters_apply_before_hashing`, `test_groups_sort_by_numeric_redundancy`.
-- [ ] Add `test_changed_or_missing_representative_discards_pending_group`, `test_same_size_edit_between_hash_and_compare`, `test_short_read_and_growth_skip_candidate`, `test_permission_failure_preserves_other_groups`, and `test_group_members_revalidated_before_publish`.
-- [ ] Add `test_cancel_during_each_phase`, `test_budget_counts_both_comparison_sides`, `test_limit_never_accepts_partial_digest`, `test_partial_enumeration_stays_incomplete`, `test_at_most_two_handles`, `test_result_paths_and_digests_not_logged`. Assertions include:
+- [x] Write `test_identical_bytes_different_names_group`, `test_same_name_or_size_is_not_equality`, `test_forced_hash_collision_byte_partitions`, `test_hardlinks_count_once`, `test_empty_files_zero_redundancy`, `test_unknown_identity_skipped`, `test_unique_sizes_never_opened`, `test_filters_apply_before_hashing`, `test_groups_sort_by_numeric_redundancy`.
+- [x] Add `test_changed_or_missing_representative_discards_pending_group`, `test_same_size_edit_between_hash_and_compare`, `test_short_read_and_growth_skip_candidate`, `test_permission_failure_preserves_other_groups`, and `test_group_members_revalidated_before_publish`.
+- [x] Add `test_cancel_during_each_phase`, `test_budget_counts_both_comparison_sides`, `test_limit_never_accepts_partial_digest`, `test_partial_enumeration_stays_incomplete`, `test_at_most_two_handles`, `test_result_paths_and_digests_not_logged`. Assertions include:
 
 ```python
 assert all(len(g.members) >= 2 for g in result.groups)
@@ -102,11 +102,11 @@ assert forced_collision_result.groups == expected_byte_equal_groups
 assert incomplete_result.outcome in ('CANCELLED', 'RESULT LIMIT REACHED')
 ```
 
-- [ ] Run `python -m pytest tests/test_duplicates.py -q`. Expected: service missing/failing contracts.
-- [ ] Implement iterative candidate collection using `walk_files` and existing filter matching, deduplicating reliable identities before size bucketing. Stop at resource limits, recording the reason. Process size buckets in ascending size then stable path order; hash only buckets with at least two members. Close each hash stream before the next.
-- [ ] Hash and compare through `ReadBudget.read`, checking known-size EOF without accepting unexpected short/growing data. At most 1 MiB per buffer; cancellation between reads. Verify before/after each read operation's logical unit and before group publication. Hash buckets partition into byte-equal subgroups via representative comparisons; a representative failure invalidates its pending subgroup. Discard the current incomplete hash bucket on cancellation/limit; retain previously finalized groups.
-- [ ] Emit progress at most every 100 ms and batches of at most 50 finalized groups; a false emit return requests cancellation. Final results sort by `(-redundant_bytes, stable_member_path)` and use explicit outcome/limit/skip counts. Do not expose digest prefixes as identity guarantees in UI.
-- [ ] Run Task 1–3 tests and the existing suite, then Ruff. Expected: green. Commit/push `feat: detect exact duplicates with bounded hashing and byte verification`.
+- [x] Run `python -m pytest tests/test_duplicates.py -q`. Expected: service missing/failing contracts.
+- [x] Implement iterative candidate collection using `walk_files` and existing filter matching, deduplicating reliable identities before size bucketing. Stop at resource limits, recording the reason. Process size buckets in ascending size then stable path order; hash only buckets with at least two members. Close each hash stream before the next.
+- [x] Hash and compare through `ReadBudget.read`, checking known-size EOF without accepting unexpected short/growing data. At most 1 MiB per buffer; cancellation between reads. Verify before/after each read operation's logical unit and before group publication. Hash buckets partition into byte-equal subgroups via representative comparisons; a representative failure invalidates its pending subgroup. Discard the current incomplete digest bucket on cancellation/limit; retain previously finalized digest buckets, including those of the same size.
+- [x] Emit progress at most every 100 ms and batches of at most 50 finalized groups; a false emit return requests cancellation. Final results sort by `(-redundant_bytes, stable_member_path)` and use explicit outcome/limit/skip counts. Do not expose digest prefixes as identity guarantees in UI.
+- [x] Run Task 1–3 tests and the existing suite, then Ruff. Expected: green. Commit/push `feat: detect exact duplicates with bounded hashing and byte verification`.
 
 ## Task 4: Shared file-scan admission and routing
 
@@ -116,11 +116,11 @@ assert incomplete_result.outcome in ('CANCELLED', 'RESULT LIMIT REACHED')
 
 Shared helpers in `bridge/file_actions.py`: `policy_factory(settings: Settings) -> Callable[[], PathPolicy]` captures exclusions and protected install/config/log paths; `validated_parent(entry: FileEntry, root: Path, policy: PathPolicy) -> Path` rechecks current identity/size/mtime/policy and returns only the containing folder. These preserve existing Large Files behavior, including frozen-install protection; they are not mutation authority.
 
-- [ ] Write `test_second_tool_scan_rejected_without_clearing_results`, `test_only_owner_can_cancel`, `test_blocked_cancel_keeps_owner_until_ack`, `test_full_queue_cancel_and_terminal_routing`, `test_stale_task_ignored_across_owners`, `test_telemetry_runs_during_duplicate_scan`, `test_close_during_blocked_duplicate_read`. Assert only one scan worker exists and subprocess exit remains within three seconds.
-- [ ] Run `python -m pytest tests/test_file_scan_coordinator.py tests/test_scan_tasks.py -q`. Expected: new coordinator/interface failures with existing tests still meaningful.
-- [ ] Implement operation dispatch without passing QObjects to workers. Owner is retained until terminal acknowledgement; rejected starts leave existing snapshots intact. Clear owner only on acknowledged finish/failure. Preserve queue size eight, 50 ms cancellation-aware puts and 100 ms UI drain.
-- [ ] Inject one coordinator from Controller into Large Files and later Duplicate Finder. Add `scanBlocked`/`activeScanOwner` properties to Large Files while retaining `busy` for its own scan state. Move only duplicated policy/open-parent logic into helpers. Rejected submissions report a path-free message and do not reset results.
-- [ ] Run coordinator tests plus `test_file_tools_ui.py`, `test_scan_tasks.py`, `test_tasks.py`, and full suite/Ruff. Expected: green and unchanged Large Files behavior. Commit/push `feat: coordinate file scans across PC tools`.
+- [x] Write `test_second_tool_scan_rejected_without_clearing_results`, `test_only_owner_can_cancel`, `test_blocked_cancel_keeps_owner_until_ack`, `test_full_queue_cancel_and_terminal_routing`, `test_stale_task_ignored_across_owners`, `test_telemetry_runs_during_duplicate_scan`, `test_close_during_blocked_duplicate_read`. Assert only one scan worker exists and subprocess exit remains within three seconds.
+- [x] Run `python -m pytest tests/test_file_scan_coordinator.py tests/test_scan_tasks.py -q`. Expected: new coordinator/interface failures with existing tests still meaningful.
+- [x] Implement operation dispatch without passing QObjects to workers. Owner is retained until terminal acknowledgement; rejected starts leave existing snapshots intact. Clear owner only on acknowledged finish/failure. Preserve queue size eight, 50 ms cancellation-aware puts and 100 ms UI drain.
+- [x] Inject one coordinator from Controller into Large Files and later Duplicate Finder. Add `scanBlocked`/`activeScanOwner` properties to Large Files while retaining `busy` for its own scan state. Move only duplicated policy/open-parent logic into helpers. Rejected submissions report a path-free message and do not reset results.
+- [x] Run coordinator tests plus `test_file_tools_ui.py`, `test_scan_tasks.py`, `test_tasks.py`, and full suite/Ruff. Expected: green and unchanged Large Files behavior. Commit/push `feat: coordinate file scans across PC tools`.
 
 ## Task 5: Editable Figma design and grouped Duplicate Finder UI
 
@@ -152,4 +152,4 @@ Shared helpers in `bridge/file_actions.py`: `policy_factory(settings: Settings) 
 
 Coverage: Task 1 pins immutable contracts/budget; Task 2 gates content access and aliases; Task 3 owns equality/accounting/partial outcomes; Task 4 owns global admission/telemetry independence; Task 5 owns persistent grouped UI and Figma; Task 6 owns CI/review/privacy evidence. Each Review Focus item has an explicit regression in its owning task. The plan separates content handles from directory metadata handles and inspection selection from removal selection.
 
-Recommended/preserved method: native execution in this session, followed by one independent whole-branch review. The six tasks share reader, event and admission interfaces; a single implementer can keep them consistent while the final review checks the safety boundary. Implementation waits for review of this written plan. Figma remains a separate known gate for Task 5.
+Recommended/preserved method: native execution in this session, followed by one independent whole-branch review. The six tasks share reader, event and admission interfaces; a single implementer can keep them consistent while the final review checks the safety boundary. The user approved execution on 2026-10-10. Tasks 1–4 are implemented; Task 5 is blocked by the Figma Starter MCP call limit, reconfirmed on 2026-10-10. No grouped QML page has been implemented. Backend checkpoint review and CI evidence are recorded in docs/progress.md; the full UI milestone remains incomplete.

@@ -21,6 +21,16 @@ Results sort numerically from largest to smallest on completion. Live rows are u
 
 **File removal is unavailable.** This read-only milestone skips protected Windows/application locations, configured exclusions, symlinks/junctions, reparse points, offline/cloud placeholders and nonregular files. Production scanning requires Windows and local fixed/removable storage; network/device paths are rejected. Limits are 100,000 matching files, 1,000,000 inspected entries and 10,000 pending directories; reaching any limit produces incomplete results. Paths stay in session memory and are not written to logs. A stalled filesystem read can delay cancellation, so a replacement scan waits for acknowledgement.
 
+## Duplicate Finder backend (development branch)
+
+The read-only backend is implemented on `feature/duplicate-finder`; the app's Duplicate Finder page is still a roadmap page. Its editable Figma screen is blocked by the Figma Starter MCP quota, so the grouped QML workspace has not been implemented.
+
+The service groups equal-size candidates, hashes them with SHA-256, and verifies candidate matches byte for byte. Hard links count once; missing physical identities are skipped. Production content access uses guarded Windows handles, canonical volume locations, protected-path checks and unchanged-file fingerprints. This is a session snapshot, not authority to delete anything.
+
+The planned page defaults are a 1 MiB minimum and a 100 GiB read budget (whole GiB values from 1 through 1,024). The budget counts hashing and both sides of comparisons. Content chunks are at most 1 MiB, with at most two content handles open. Candidate, traversal and pending-directory limits produce explicit incomplete results; cancellation or read-budget exhaustion preserves earlier completed groups. Logical redundant bytes are not a promise of physically reclaimable disk space.
+
+Large Files now uses the application-owned file-scan coordinator, ready to share admission with Duplicate Finder. Only the owning tool can cancel its scan, and another scan waits for terminal acknowledgement. Telemetry remains independent. No automatic scan, deletion, preferred-copy selection, or result persistence is added.
+
 ## Not implemented yet
 
 Storage Cleaner, Duplicate Finder and Defender integration have clearly labeled roadmap pages. Ping, packet-loss monitoring, persisted connection history, startup registration and editable scan exclusions remain pending. No deletion or security-scan actions are enabled. Messenger Sender and Minecraft are independent reserved workspaces. The existing Messenger Sender has not been rebuilt or imported.

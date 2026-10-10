@@ -58,3 +58,33 @@ Deferred minor: selected-file details round MiB/GiB instead of also displaying t
 Review rulings: provider-backed cloud hydration, native Explorer interaction and clean-machine executable launch require interactive Windows fixtures; no claim of verification is made. DOS-device/SUBST aliases are not verified by this lexical policy. This read-only preview is not deletion authority; alias mapping and provider behavior remain release validation gates. Cost if these assumptions fail: unexpected metadata may be listed or an Explorer operation may fail, never deletion by this build. Concurrent documentation edits were checked separately from the review's code range.
 
 Final automated evidence: [run 37944896574](https://github.com/Jalen398/dekko-tools/actions/runs/37944896574) passed Windows and Ubuntu tests and Ruff at commit `2157f491f7d0a48a88786d48408bbe763a115a0f`. This includes the directory-replacement and bundled-install regression fixes. Interactive checks above remain pending. Subsequent evidence-only documentation commits do not change the tested runtime or tests.
+
+## 2026-10-10: Duplicate Finder backend checkpoint
+
+The user approved the specification, implementation plan and native execution. Tasks 1–4 are committed to `feature/duplicate-finder`, stacked on `feature/file-scanning` in [draft PR #3](https://github.com/Jalen398/dekko-tools/pull/3). Main is unchanged.
+
+Implemented: immutable duplicate records, whole-GiB production budget validation, chunked read accounting, a guarded Windows content reader, size/SHA-256/byte equality grouping, hard-link deduplication, explicit cancellation/limit/skip outcomes, and application-wide file-scan ownership. Large Files now shares the coordinator while telemetry remains independent. Rejected scans preserve earlier results. Scan paths, digests and content stay in memory; fixtures own their temporary files.
+
+Automated evidence at code commit `62d76fcd19e69fbaa093809820fde68d18ecf456`: [run 38018680146](https://github.com/Jalen398/dekko-tools/actions/runs/38018680146) passed Windows (127 passed, 2 non-Windows-only skips), Ubuntu (122 passed, 7 platform skips) and Ruff on both. Native Windows cases exercised real handle reads/identities, writer conflicts, junctions, protected SUBST aliases and handle closure. An earlier CI failure came from simulated Windows paths in the test adapter; a portable regression and adapter correction resolved it.
+
+Ruling: retain ancestor metadata handles for each content unit, bounded to 256 ancestors, to prevent rename/replacement between validation and reading. Cost: additional temporary handles and conservative skips for unusual ancestry.
+
+Ruling: related missing/same-size/growing representative cases share a parameterized regression. Cost if coverage differs: an untested mutation timing; independent review checks the safety boundary.
+
+Task 5 remains blocked: Figma returned `You've reached the Figma MCP tool call limit on the Starter plan` again on 2026-10-10. No Duplicate Finder design frame or QML page is claimed. The existing Dashboard and suite tabs remain intact. The backend is reviewed as a checkpoint; the full UI milestone remains incomplete. No new approval is required to resume the approved plan once design access is available.
+
+### Independent backend review and corrections
+
+The fresh review found three Important findings and no Critical or Minor findings. Each was reproduced with a failing regression and fixed:
+
+- Retain each completed digest bucket immediately, so a later same-size bucket cannot discard verified groups on budget exhaustion or cancellation.
+- Capture the selected root identity before enumeration and require it in the guarded reader. Replacing the root while retaining a candidate file's identity now prevents content reads. A native Windows replacement fixture complements the adapter regression.
+- Prepare required canonical protection before enumeration. Unavailable protection raises a dedicated fatal error and routes to the coordinator's error signal, rather than returning completed-with-skips.
+
+Local post-fix verification: 127 passed, 8 platform skips; Ruff and whitespace checks passed. Corrected code commit: `88d2dadad3f4f2a24afc3a7e9c4eda1b01fed0e2`; its verified Windows/Ubuntu CI evidence appears below.
+
+Review rulings: the content-reader protocol now requires `prepare(root, root_identity)`; custom readers must implement it. Grouped selection/navigation remain unassessed because the UI is blocked and absent. Provider hydration, Explorer interaction and clean-machine packaging remain acceptance gates; normal-user release compatibility is not yet assured. An exhausted budget can conservatively prevent a required EOF probe, yielding fewer groups at the exact boundary; the result remains explicitly incomplete. No minor review findings were deferred in this checkpoint.
+
+The dedicated existing feature checkout was reused, with main unchanged; the cost is no second independent checkout. The plan workspace is retained for resumption because Tasks 5–6 are not fully complete. The completed backend has been independently reviewed; the later grouped UI still needs its own implementation and acceptance checks.
+
+Final corrected automated evidence: [run 38018979035](https://github.com/Jalen398/dekko-tools/actions/runs/38018979035) passed Windows and Ubuntu tests and Ruff at code commit `88d2dadad3f4f2a24afc3a7e9c4eda1b01fed0e2`. Windows: 133 passed, 2 non-Windows-only skips. Ubuntu: 127 passed, 8 platform skips. This includes all three review corrections and the real Windows root-replacement fixture. Subsequent documentation-only commits do not change the tested code.
