@@ -78,6 +78,10 @@ This artifact was built from `49bedd3aa0e69b2ca8117f9abaf22e46a8ad4adc` and expi
 
 Windows CI passed 148 tests (2 platform skips), built the bundle, and verified ten seconds of offscreen startup. This does not establish interactive or clean-machine compatibility. See the [remaining Windows checks](docs/windows-validation.md).
 
+### Window size and startup
+
+The window starts within the available desktop with room for its native frame. Compact layouts reduce dashboard density on smaller screens while preserving Windows DPI scaling. The brief cyan-ring intro can be skipped with Escape or **Enter workspace**; **Reduce animations** in Settings disables it. The executable and application window use the same multi-resolution Dekko icon. Rebuild the icon after editing `src/dekko_tools/assets/dekko.svg` with `python packaging/build_icon.py`.
+
 ## Architecture and design
 
 - [Architecture and staged plan](docs/architecture.md)

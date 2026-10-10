@@ -25,7 +25,7 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
           QT_QUICK_BACKEND: software
-      - run: python -m PyInstaller --noconfirm --windowed --name DekkoTools --collect-all dekko_tools --collect-all PySide6 packaging/launch.py
+      - run: python -m PyInstaller --noconfirm --windowed --name DekkoTools --icon src/dekko_tools/assets/dekko.ico --collect-all dekko_tools --collect-all PySide6 packaging/launch.py
       - name: Smoke-test the packaged executable
         shell: pwsh
         env:

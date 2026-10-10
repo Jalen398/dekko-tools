@@ -6,10 +6,14 @@ import "pages"
 
 ApplicationWindow {
     id: window
-    width: Math.min(1400, Screen.desktopAvailableWidth)
-    height: Math.min(940, Screen.desktopAvailableHeight)
-    minimumWidth: Math.min(640, Screen.desktopAvailableWidth)
-    minimumHeight: Math.min(340, Screen.desktopAvailableHeight)
+    width: Math.min(1400, Math.max(1, Screen.desktopAvailableWidth - 48))
+    height: Math.min(900, Math.max(1, Screen.desktopAvailableHeight - 64))
+    minimumWidth: Math.min(640, Math.max(1, Screen.desktopAvailableWidth - 48))
+    minimumHeight: Math.min(340, Math.max(1, Screen.desktopAvailableHeight - 64))
+    property bool compact: width < 1200 || height < 800
+    readonly property bool introVisible: intro.visible
+    function showIntro() { if (!backend.reducedMotion) intro.open(); }
+    StartupIntro { id: intro; parent: Overlay.overlay; reducedMotion: backend.reducedMotion }
     visible: true; title: "Dekko Tools"
     color: backend.theme === "Deep Blue" ? "#0b1627" : "#080d15"
     font.family: "Segoe UI"
@@ -23,7 +27,7 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+Tab"; onActivated: backend.nextSuite() }
     Shortcut { sequence: "Ctrl+K"; onActivated: command.forceActiveFocus() }
     header: Rectangle {
-        height: 68; color: "#0b121d"
+        height: window.compact ? 52 : 68; color: "#0b121d"
         RowLayout {
             anchors.fill: parent; anchors.leftMargin: 24; anchors.rightMargin: 24; spacing: 16
             Text { text: window.width < 1000 ? "D /" : "D / DEKKO"; color: "#60d9ee"; font.pixelSize: 21; Layout.preferredWidth: window.width < 1000 ? 44 : 176 }
@@ -51,7 +55,7 @@ ApplicationWindow {
     RowLayout {
         anchors.fill: parent; spacing: 0
         Rectangle {
-            visible: backend.suiteId === "pc_tools"; Layout.preferredWidth: window.width < 1000 ? 88 : 212; Layout.fillHeight: true; color: "#0b121d"
+            visible: backend.suiteId === "pc_tools"; Layout.preferredWidth: window.width < 1000 ? 72 : (window.compact ? 172 : 212); Layout.fillHeight: true; color: "#0b121d"
             ScrollView {
               id: sidebarScroll; anchors.fill: parent; clip: true; contentWidth: availableWidth
               ColumnLayout {
@@ -76,7 +80,7 @@ ApplicationWindow {
             id: scroll; objectName: "mainContentScroll"; Layout.fillWidth: true; Layout.fillHeight: true; clip: true
             contentWidth: availableWidth
             ColumnLayout {
-                width: scroll.availableWidth - 56; x: 28; spacing: 22
+                width: scroll.availableWidth - (window.compact ? 32 : 56); x: window.compact ? 16 : 28; spacing: window.compact ? 14 : 22
                 Item { height: 4 }
                 TextField {
                     id: command; Layout.fillWidth: true; implicitHeight: 46; placeholderText: "Search a tool or suite…   Ctrl + K"
@@ -88,7 +92,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 6
-                        Text { text: backend.suiteId === "pc_tools" && backend.moduleId === "dashboard" ? "Your system, in focus." : backend.pageTitle; color: "#edf5ff"; font.pixelSize: 30; font.weight: Font.Light; Layout.fillWidth: true; wrapMode: Text.Wrap }
+                        Text { text: backend.suiteId === "pc_tools" && backend.moduleId === "dashboard" ? "Your system, in focus." : backend.pageTitle; color: "#edf5ff"; font.pixelSize: window.compact ? 24 : 30; font.weight: Font.Light; Layout.fillWidth: true; wrapMode: Text.Wrap }
                         Text { text: backend.suiteId === "pc_tools" ? "Performance, storage and protection. Under your control." : "A separate workspace inside Dekko Tools."; color: "#9bafc5"; font.pixelSize: 13; Layout.fillWidth: true; wrapMode: Text.Wrap }
                     }
                     Item { Layout.fillWidth: true }
@@ -128,11 +132,11 @@ ApplicationWindow {
         ColumnLayout {
             spacing: 22
             GridLayout {
-                Layout.fillWidth: true; columns: parent.width > 920 ? 4 : 2; columnSpacing: 16; rowSpacing: 16
-                MetricCard { Layout.fillWidth: true; label: "CPU LOAD"; value: window.number(backend.metrics.cpu, 0) + "%"; detail: backend.systemInfo.cores + " logical processors"; percentage: backend.metrics.cpu === undefined || backend.metrics.cpu === null ? -1 : backend.metrics.cpu; reducedMotion: backend.reducedMotion }
-                MetricCard { Layout.fillWidth: true; label: "MEMORY"; value: window.bytes(backend.metrics.memory_used); detail: window.bytes(backend.metrics.memory_total) + " physical memory"; percentage: backend.metrics.memory_percent === undefined ? -1 : backend.metrics.memory_percent; reducedMotion: backend.reducedMotion }
-                MetricCard { Layout.fillWidth: true; label: "SYSTEM DRIVE"; value: window.number(backend.metrics.disk_percent, 0) + "%"; detail: window.bytes(backend.metrics.disk_free) + " available"; percentage: backend.metrics.disk_percent === undefined ? -1 : backend.metrics.disk_percent; reducedMotion: backend.reducedMotion }
-                MetricCard { Layout.fillWidth: true; label: "DOWNLOAD"; value: window.bytes(backend.metrics.download) + "/s"; detail: "Upload  " + window.bytes(backend.metrics.upload) + "/s"; reducedMotion: backend.reducedMotion }
+                Layout.fillWidth: true; columns: parent.width > 740 ? 4 : (parent.width > 360 ? 2 : 1); columnSpacing: 16; rowSpacing: 16
+                MetricCard { compact: window.compact; Layout.fillWidth: true; label: "CPU LOAD"; value: window.number(backend.metrics.cpu, 0) + "%"; detail: backend.systemInfo.cores + " logical processors"; percentage: backend.metrics.cpu === undefined || backend.metrics.cpu === null ? -1 : backend.metrics.cpu; reducedMotion: backend.reducedMotion }
+                MetricCard { compact: window.compact; Layout.fillWidth: true; label: "MEMORY"; value: window.bytes(backend.metrics.memory_used); detail: window.bytes(backend.metrics.memory_total) + " physical memory"; percentage: backend.metrics.memory_percent === undefined ? -1 : backend.metrics.memory_percent; reducedMotion: backend.reducedMotion }
+                MetricCard { compact: window.compact; Layout.fillWidth: true; label: "SYSTEM DRIVE"; value: window.number(backend.metrics.disk_percent, 0) + "%"; detail: window.bytes(backend.metrics.disk_free) + " available"; percentage: backend.metrics.disk_percent === undefined ? -1 : backend.metrics.disk_percent; reducedMotion: backend.reducedMotion }
+                MetricCard { compact: window.compact; Layout.fillWidth: true; label: "DOWNLOAD"; value: window.bytes(backend.metrics.download) + "/s"; detail: "Upload  " + window.bytes(backend.metrics.upload) + "/s"; reducedMotion: backend.reducedMotion }
             }
             GridLayout {
                 columns: parent.width > 820 ? 2 : 1; columnSpacing: 22; rowSpacing: 22; Layout.fillWidth: true
