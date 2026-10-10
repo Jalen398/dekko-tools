@@ -11,6 +11,7 @@ from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 
 from .bridge.file_tools import FileToolsBridge
+from .bridge.duplicates import DuplicatesBridge
 from .core.config import load_settings, save_settings
 from .core.navigation import Navigation
 from .core.file_scan_coordinator import FileScanCoordinator
@@ -35,6 +36,7 @@ class Controller(QObject):
         self.settings, warning = load_settings(self.config_path)
         self.file_scans = FileScanCoordinator(self)
         self._file_tools = FileToolsBridge(self, settings_provider=lambda: self.settings, coordinator=self.file_scans)
+        self._duplicate_tools = DuplicatesBridge(self, coordinator=self.file_scans, settings_provider=lambda: self.settings)
         self._metrics = {}
         self._history = []
         self._adapters = []
@@ -60,6 +62,10 @@ class Controller(QObject):
     @Property(QObject, constant=True)
     def fileTools(self):
         return self._file_tools
+
+    @Property(QObject, constant=True)
+    def duplicateTools(self):
+        return self._duplicate_tools
 
     @Property(str, notify=changed)
     def suiteId(self):
@@ -210,6 +216,7 @@ class Controller(QObject):
         self._timer.stop()
         self.tasks.shutdown()
         self._file_tools.shutdown()
+        self._duplicate_tools.shutdown()
         self.file_scans.shutdown()
 
 

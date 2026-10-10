@@ -7,6 +7,7 @@ import "../components"
 ColumnLayout {
     id: page
     required property var files
+    signal showActiveTool()
     spacing: 20
 
     function sizeText(bytes) {
@@ -38,6 +39,11 @@ ColumnLayout {
             background: Rectangle { radius: 7; color: "#0b1420"; border.color: parent.activeFocus ? "#60d9ee" : "#233549" }
         }
     }
+    ColumnLayout {
+        Layout.fillWidth: true; visible: files.scanBlocked
+        Copy { text: "Another scan is active: " + (files.activeScanOwner === "duplicates" ? "Duplicate Finder" : "Large Files"); color: "#e9c88c" }
+        ActionButton { text: "View active scan"; onClicked: page.showActiveTool() }
+    }
     Rectangle {
         Layout.fillWidth: true; implicitHeight: filters.implicitHeight + 40
         radius: 14; color: "#101b29"; border.color: "#233549"
@@ -51,7 +57,7 @@ ColumnLayout {
                 ActionButton { text: "Choose folder"; enabled: !files.busy; onClicked: folderPicker.open() }
                 ActionButton {
                     text: files.querySummary ? "Scan again" : "Start scan"; primary: true
-                    enabled: !files.busy && files.draft.root.length > 0
+                    enabled: !files.busy && !files.scanBlocked && files.draft.root.length > 0
                     onClicked: files.startScan(files.draft.root, files.draft.minimum, files.draft.maximum,
                                               files.draft.extensions, files.draft.subfolder, files.draft.after, files.draft.before)
                 }
