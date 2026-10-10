@@ -6,8 +6,8 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 from platformdirs import user_config_path, user_log_path
-from PySide6.QtCore import Property, QObject, QTimer, QUrl, Signal, Slot
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtCore import Property, QMetaObject, QObject, QTimer, QUrl, Signal, Slot
+from PySide6.QtGui import QGuiApplication, QIcon
 from PySide6.QtQml import QQmlApplicationEngine
 
 from .bridge.file_tools import FileToolsBridge
@@ -234,6 +234,7 @@ def main():
     app = QGuiApplication(sys.argv)
     app.setApplicationName('Dekko Tools')
     app.setOrganizationName('Dekko')
+    app.setWindowIcon(QIcon(str(Path(__file__).parent / 'assets' / 'dekko.ico')))
     try:
         configure_logging()
     except OSError:
@@ -245,5 +246,6 @@ def main():
     if not engine.rootObjects():
         controller.shutdown()
         return 1
+    QMetaObject.invokeMethod(engine.rootObjects()[0], 'showIntro')
     app.aboutToQuit.connect(controller.shutdown)
     return app.exec()

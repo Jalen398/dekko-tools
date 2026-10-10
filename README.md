@@ -68,20 +68,25 @@ On Linux, use `.venv/bin/python` and `QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND
 
 The **Build Windows preview** GitHub Actions workflow runs on relevant pull-request changes and supports manual dispatch. It tests the source, packages a windowed executable, and smoke-tests startup before uploading the preview. Its artifact is a folder containing `DekkoTools.exe` and its dependencies; keep them together. Packaging is not yet verified on a clean Windows machine. No release installer, code signature or automatic updater is claimed.
 
-### Download the first Windows preview
+### Download the latest Windows preview
 
-1. Sign in to GitHub and open the [verified preview artifact](https://github.com/Jalen398/dekko-tools/actions/runs/38041357108/artifacts/11666211514) (about 266 MB).
+1. Sign in to GitHub and open the [verified preview artifact](https://github.com/Jalen398/dekko-tools/actions/runs/38061617496/artifacts/11673850930) (about 266 MB).
 2. Download and **extract the entire ZIP** to a folder you control.
 3. Open `DekkoTools.exe` inside the extracted folder. Keep its `_internal` directory beside it; do not run the executable from inside the ZIP.
 
-This artifact was built from `49bedd3aa0e69b2ca8117f9abaf22e46a8ad4adc` and expires on October 24, 2026. Source code and the rebuild workflow remain in this repository. The preview includes Dashboard, Network, Settings, Large Files and Duplicate Finder; roadmap pages identify unfinished modules. It is unsigned and has no installer. Do not disable Windows security protections to launch it.
+This artifact was built from `dff4cf0b64bb7b7f33737deae3cf5e9a7433a7da` and expires on October 24, 2026. Source code and the rebuild workflow remain in this repository. The preview includes Dashboard, Network, Settings, Large Files and Duplicate Finder; roadmap pages identify unfinished modules. It is unsigned and has no installer. Do not disable Windows security protections to launch it.
 
-Windows CI passed 148 tests (2 platform skips), built the bundle, and verified ten seconds of offscreen startup. This does not establish interactive or clean-machine compatibility. See the [remaining Windows checks](docs/windows-validation.md).
+Windows CI passed 152 tests (2 platform skips), built the bundle, and verified ten seconds of offscreen startup. This does not establish interactive or clean-machine compatibility. See the [remaining Windows checks](docs/windows-validation.md).
+
+### Window size and startup
+
+The window starts within the available desktop with room for its native frame. Compact layouts reduce dashboard density on smaller screens while preserving Windows DPI scaling. The brief cyan-ring intro can be skipped with Escape or **Enter workspace**; **Reduce animations** in Settings disables it. The executable and application window use the same multi-resolution Dekko icon. Rebuild the icon after editing `src/dekko_tools/assets/dekko.svg` with `python packaging/build_icon.py`.
 
 ## Architecture and design
 
 - [Architecture and staged plan](docs/architecture.md)
 - [Current development record](docs/progress.md)
+- [Proposed Storage Cleaner scan-and-preview design](docs/superpowers/specs/2026-10-10-storage-cleaner-design.md)
 - [Windows validation checklist](docs/windows-validation.md)
 - [Editable Figma dashboard](https://www.figma.com/design/flOR3IUImnB9uQyMWTslIl?node-id=2-43)
 
