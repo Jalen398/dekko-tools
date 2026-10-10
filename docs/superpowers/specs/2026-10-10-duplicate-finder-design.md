@@ -1,6 +1,6 @@
 # Duplicate Finder: exact-match preview
 
-Status: proposed written specification, awaiting user review. The user approved continuing with the proposed read-only Duplicate Finder direction. This document does not claim implementation or approve file removal.
+Status: written specification approved by the user on 2026-10-10. This document does not claim implementation or approve file removal.
 
 ## Intent and milestone boundary
 
