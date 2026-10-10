@@ -86,6 +86,8 @@ No new runtime dependency is anticipated: hashlib plus the existing Python/Qt st
 
 ## Figma and responsive layout
 
+Execution update 2026-10-10: after asking to continue, the user stated they cannot purchase Figma access. The UI now uses the existing approved JARVIS design with native Qt render validation; editable Figma synchronization is deferred. This replaces the earlier Figma-before-QML gate below without bypassing the tool quota.
+
 Reuse the inspected existing suite bar, PC sidebar, token colors and file-control components in file `flOR3IUImnB9uQyMWTslIl`. Keep the Dashboard frame untouched. Add a separate Duplicate Finder frame with an active Duplicate Finder sidebar item, scope/read-budget controls, phase/status strip, collapsible group headers, member rows and selected-copy details. At narrow widths stack controls/details, keep full paths accessible and virtualize member rows.
 
 Design fixture: one group of three 256 MiB ZIP copies, 512 MiB redundant logical data, illustrative paths and dates. Mark it illustrative; no values become production defaults. Empty/finding/hashing/verifying/cancelled/limited states must explain what has and has not been checked.

@@ -88,3 +88,17 @@ Review rulings: the content-reader protocol now requires `prepare(root, root_ide
 The dedicated existing feature checkout was reused, with main unchanged; the cost is no second independent checkout. The plan workspace is retained for resumption because Tasks 5–6 are not fully complete. The completed backend has been independently reviewed; the later grouped UI still needs its own implementation and acceptance checks.
 
 Final corrected automated evidence: [run 38018979035](https://github.com/Jalen398/dekko-tools/actions/runs/38018979035) passed Windows and Ubuntu tests and Ruff at code commit `88d2dadad3f4f2a24afc3a7e9c4eda1b01fed0e2`. Windows: 133 passed, 2 non-Windows-only skips. Ubuntu: 127 passed, 8 platform skips. This includes all three review corrections and the real Windows root-replacement fixture. Subsequent documentation-only commits do not change the tested code.
+
+## 2026-10-10: Duplicate Finder desktop workspace
+
+After requesting continuation, the user explained they cannot purchase additional Figma access. The next screen was implemented from the existing approved JARVIS design; editable Figma synchronization is deferred. The quota was not bypassed and no new Figma frame is claimed.
+
+The Duplicate Finder page now has a folder picker, size/type/subfolder/read-budget controls, explicit scan/cancel actions, phase and byte counters, expandable verified groups, stable-key inspection, exact selected byte counts, and revalidated Open folder. Both file pages identify the active scan owner and offer navigation to it. Drafts/results/selection survive suite navigation; changing a filter does not relabel the previous snapshot. No removal is enabled.
+
+Local verification: 140 tests passed, 8 platform skips; Ruff and whitespace checks passed. Native Qt renders were inspected at 1400×940 and 680×360, including populated, empty, incomplete and scrolled selected-detail states. The visual fixtures were illustrative only; production starts empty. QML tests cover group expansion, selection after unrelated row shifts, keyboard movement, navigation persistence, narrow scrolling, real temporary fixture scanning, and changed-file folder validation.
+
+The fresh UI review found no Critical or Important issue. Two Minor findings are deferred: selected details do not repeat the modified date and human-readable size from rows/group headers; elapsed time is not yet displayed. Exact bytes, scan phases and partial outcomes remain available. Windows CI first exposed a test-only QUrl/native path separator comparison; the assertion now compares Path objects.
+
+Review decisions: new Figma synchronization remains deferred for cost reasons; native-render review was performed by the author while the reviewer inspected QML/tests. Backend internals retain their previous independent review and regression evidence. Interactive Explorer/cloud-provider/high-DPI/clean-machine packaging remain acceptance gates; maximum-scale latency has not been benchmarked at 100,000 entries. These limits are not presented as verified. Main remains unchanged and draft PR #3 contains the current project.
+
+Verified UI milestone: [CI run 38038572445](https://github.com/Jalen398/dekko-tools/actions/runs/38038572445) passed Windows and Ubuntu tests and Ruff at code commit `304ecbc523a6787867907830dc5210241ad55ddc`. Windows: 146 passed, 2 platform skips. Ubuntu: 140 passed, 8 platform skips. Subsequent documentation commits do not change the tested code. Native Explorer interaction, provider hydration, high-DPI and clean-machine packaging remain pending.
