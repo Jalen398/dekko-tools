@@ -127,13 +127,13 @@ def test_no_delete_action():
 
 def test_frozen_installation_root_is_protected(qtbot, tmp_path, monkeypatch):
     import sys
-    from dekko_tools.bridge import file_tools
+    from dekko_tools.bridge import file_actions
 
     install = tmp_path / 'DekkoTools'
     monkeypatch.setattr(sys, 'frozen', True, raising=False)
     monkeypatch.setattr(sys, 'executable', str(install / 'DekkoTools.exe'))
-    monkeypatch.setattr(file_tools, '__file__', str(install / '_internal' / 'dekko_tools' / 'bridge' / 'file_tools.py'))
-    monkeypatch.setattr(file_tools, 'windows_policy', lambda exclusions, app_paths: PathPolicy(protected=app_paths))
+    monkeypatch.setattr(file_actions, '__file__', str(install / '_internal' / 'dekko_tools' / 'bridge' / 'file_tools.py'))
+    monkeypatch.setattr(file_actions, 'windows_policy', lambda exclusions, app_paths: PathPolicy(protected=app_paths))
     b = FileToolsBridge()
     policy = b._policy_factory()()
     assert policy.check(install / 'DekkoTools.exe', tmp_path) == 'protected'

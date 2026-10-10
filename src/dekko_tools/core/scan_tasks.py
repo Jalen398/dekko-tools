@@ -30,7 +30,7 @@ class ScanTaskManager(QObject):
     def busy(self):
         return self._task_id is not None
 
-    def start(self, query, policy):
+    def start(self, query, policy, *, operation=None):
         if self._closed or self.busy:
             raise RuntimeError('A scan is already active or the app is closing.')
         self._task_id = uuid4().hex
@@ -38,7 +38,7 @@ class ScanTaskManager(QObject):
         self._events = Queue(maxsize=8)
         self._future = Future()
         # Worker receives no QObject, and cannot invoke UI slots.
-        Thread(target=self._run, args=(self._operation, self._task_id, query, policy,
+        Thread(target=self._run, args=(operation if operation is not None else self._operation, self._task_id, query, policy,
                                       self._cancel, self._events, self._future),
                daemon=True, name='dekko-scan').start()
         self._timer.start()

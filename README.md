@@ -21,9 +21,21 @@ Results sort numerically from largest to smallest on completion. Live rows are u
 
 **File removal is unavailable.** This read-only milestone skips protected Windows/application locations, configured exclusions, symlinks/junctions, reparse points, offline/cloud placeholders and nonregular files. Production scanning requires Windows and local fixed/removable storage; network/device paths are rejected. Limits are 100,000 matching files, 1,000,000 inspected entries and 10,000 pending directories; reaching any limit produces incomplete results. Paths stay in session memory and are not written to logs. A stalled filesystem read can delay cancellation, so a replacement scan waits for acknowledgement.
 
+## Duplicate Finder preview
+
+Open **PC Tools → Duplicate Finder**, choose a local folder, set filters and the read budget, then start the scan. Expand verified groups to inspect copies, their paths and modified dates. Selected-copy details show the modified date, readable size and exact integer bytes; **Open folder** revalidates the selected copy. Selection is for inspection only. Scan summaries include elapsed time. Drafts and results persist when switching suites.
+
+This workspace follows the existing approved JARVIS design. Figma synchronization is deferred because the user cannot purchase additional access; no new editable Figma frame is claimed.
+
+The service groups equal-size candidates, hashes them with SHA-256, and verifies candidate matches byte for byte. Hard links count once; missing physical identities are skipped. Production content access uses guarded Windows handles, canonical volume locations, protected-path checks and unchanged-file fingerprints. This is a session snapshot, not authority to delete anything.
+
+The defaults are a 1 MiB minimum and a 100 GiB read budget (whole GiB values from 1 through 1,024). The budget counts hashing and both sides of comparisons. Content chunks are at most 1 MiB, with at most two content handles open. Candidate, traversal and pending-directory limits produce explicit incomplete results; cancellation or read-budget exhaustion preserves earlier completed groups. Logical redundant bytes are not a promise of physically reclaimable disk space.
+
+Large Files now uses the application-owned file-scan coordinator, sharing admission with Duplicate Finder. Only the owning tool can cancel its scan, and another scan waits for terminal acknowledgement. Telemetry remains independent. No automatic scan, deletion, preferred-copy selection, or result persistence is added.
+
 ## Not implemented yet
 
-Storage Cleaner, Duplicate Finder and Defender integration have clearly labeled roadmap pages. Ping, packet-loss monitoring, persisted connection history, startup registration and editable scan exclusions remain pending. No deletion or security-scan actions are enabled. Messenger Sender and Minecraft are independent reserved workspaces. The existing Messenger Sender has not been rebuilt or imported.
+Storage Cleaner and Defender integration have clearly labeled roadmap pages. Ping, packet-loss monitoring, persisted connection history, startup registration and editable scan exclusions remain pending. No deletion or security-scan actions are enabled. Messenger Sender and Minecraft are independent reserved workspaces. The existing Messenger Sender has not been rebuilt or imported.
 
 ## Run on Windows
 
@@ -54,7 +66,17 @@ On Linux, use `.venv/bin/python` and `QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND
 
 ## Windows packaging
 
-A manual **Build Windows preview** GitHub Actions workflow is provided. Its artifact is a folder containing `DekkoTools.exe` and its dependencies; keep them together. Packaging is not yet verified on a clean Windows machine. No release installer, code signature or automatic updater is claimed.
+The **Build Windows preview** GitHub Actions workflow runs on relevant pull-request changes and supports manual dispatch. It tests the source, packages a windowed executable, and smoke-tests startup before uploading the preview. Its artifact is a folder containing `DekkoTools.exe` and its dependencies; keep them together. Packaging is not yet verified on a clean Windows machine. No release installer, code signature or automatic updater is claimed.
+
+### Download the first Windows preview
+
+1. Sign in to GitHub and open the [verified preview artifact](https://github.com/Jalen398/dekko-tools/actions/runs/38041357108/artifacts/11666211514) (about 266 MB).
+2. Download and **extract the entire ZIP** to a folder you control.
+3. Open `DekkoTools.exe` inside the extracted folder. Keep its `_internal` directory beside it; do not run the executable from inside the ZIP.
+
+This artifact was built from `49bedd3aa0e69b2ca8117f9abaf22e46a8ad4adc` and expires on October 24, 2026. Source code and the rebuild workflow remain in this repository. The preview includes Dashboard, Network, Settings, Large Files and Duplicate Finder; roadmap pages identify unfinished modules. It is unsigned and has no installer. Do not disable Windows security protections to launch it.
+
+Windows CI passed 148 tests (2 platform skips), built the bundle, and verified ten seconds of offscreen startup. This does not establish interactive or clean-machine compatibility. See the [remaining Windows checks](docs/windows-validation.md).
 
 ## Architecture and design
 

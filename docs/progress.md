@@ -58,3 +58,55 @@ Deferred minor: selected-file details round MiB/GiB instead of also displaying t
 Review rulings: provider-backed cloud hydration, native Explorer interaction and clean-machine executable launch require interactive Windows fixtures; no claim of verification is made. DOS-device/SUBST aliases are not verified by this lexical policy. This read-only preview is not deletion authority; alias mapping and provider behavior remain release validation gates. Cost if these assumptions fail: unexpected metadata may be listed or an Explorer operation may fail, never deletion by this build. Concurrent documentation edits were checked separately from the review's code range.
 
 Final automated evidence: [run 37944896574](https://github.com/Jalen398/dekko-tools/actions/runs/37944896574) passed Windows and Ubuntu tests and Ruff at commit `2157f491f7d0a48a88786d48408bbe763a115a0f`. This includes the directory-replacement and bundled-install regression fixes. Interactive checks above remain pending. Subsequent evidence-only documentation commits do not change the tested runtime or tests.
+
+## 2026-10-10: Duplicate Finder backend checkpoint
+
+The user approved the specification, implementation plan and native execution. Tasks 1–4 are committed to `feature/duplicate-finder`, stacked on `feature/file-scanning` in [draft PR #3](https://github.com/Jalen398/dekko-tools/pull/3). Main is unchanged.
+
+Implemented: immutable duplicate records, whole-GiB production budget validation, chunked read accounting, a guarded Windows content reader, size/SHA-256/byte equality grouping, hard-link deduplication, explicit cancellation/limit/skip outcomes, and application-wide file-scan ownership. Large Files now shares the coordinator while telemetry remains independent. Rejected scans preserve earlier results. Scan paths, digests and content stay in memory; fixtures own their temporary files.
+
+Automated evidence at code commit `62d76fcd19e69fbaa093809820fde68d18ecf456`: [run 38018680146](https://github.com/Jalen398/dekko-tools/actions/runs/38018680146) passed Windows (127 passed, 2 non-Windows-only skips), Ubuntu (122 passed, 7 platform skips) and Ruff on both. Native Windows cases exercised real handle reads/identities, writer conflicts, junctions, protected SUBST aliases and handle closure. An earlier CI failure came from simulated Windows paths in the test adapter; a portable regression and adapter correction resolved it.
+
+Ruling: retain ancestor metadata handles for each content unit, bounded to 256 ancestors, to prevent rename/replacement between validation and reading. Cost: additional temporary handles and conservative skips for unusual ancestry.
+
+Ruling: related missing/same-size/growing representative cases share a parameterized regression. Cost if coverage differs: an untested mutation timing; independent review checks the safety boundary.
+
+Task 5 remains blocked: Figma returned `You've reached the Figma MCP tool call limit on the Starter plan` again on 2026-10-10. No Duplicate Finder design frame or QML page is claimed. The existing Dashboard and suite tabs remain intact. The backend is reviewed as a checkpoint; the full UI milestone remains incomplete. No new approval is required to resume the approved plan once design access is available.
+
+### Independent backend review and corrections
+
+The fresh review found three Important findings and no Critical or Minor findings. Each was reproduced with a failing regression and fixed:
+
+- Retain each completed digest bucket immediately, so a later same-size bucket cannot discard verified groups on budget exhaustion or cancellation.
+- Capture the selected root identity before enumeration and require it in the guarded reader. Replacing the root while retaining a candidate file's identity now prevents content reads. A native Windows replacement fixture complements the adapter regression.
+- Prepare required canonical protection before enumeration. Unavailable protection raises a dedicated fatal error and routes to the coordinator's error signal, rather than returning completed-with-skips.
+
+Local post-fix verification: 127 passed, 8 platform skips; Ruff and whitespace checks passed. Corrected code commit: `88d2dadad3f4f2a24afc3a7e9c4eda1b01fed0e2`; its verified Windows/Ubuntu CI evidence appears below.
+
+Review rulings: the content-reader protocol now requires `prepare(root, root_identity)`; custom readers must implement it. Grouped selection/navigation remain unassessed because the UI is blocked and absent. Provider hydration, Explorer interaction and clean-machine packaging remain acceptance gates; normal-user release compatibility is not yet assured. An exhausted budget can conservatively prevent a required EOF probe, yielding fewer groups at the exact boundary; the result remains explicitly incomplete. No minor review findings were deferred in this checkpoint.
+
+The dedicated existing feature checkout was reused, with main unchanged; the cost is no second independent checkout. The plan workspace is retained for resumption because Tasks 5–6 are not fully complete. The completed backend has been independently reviewed; the later grouped UI still needs its own implementation and acceptance checks.
+
+Final corrected automated evidence: [run 38018979035](https://github.com/Jalen398/dekko-tools/actions/runs/38018979035) passed Windows and Ubuntu tests and Ruff at code commit `88d2dadad3f4f2a24afc3a7e9c4eda1b01fed0e2`. Windows: 133 passed, 2 non-Windows-only skips. Ubuntu: 127 passed, 8 platform skips. This includes all three review corrections and the real Windows root-replacement fixture. Subsequent documentation-only commits do not change the tested code.
+
+## 2026-10-10: Duplicate Finder desktop workspace
+
+After requesting continuation, the user explained they cannot purchase additional Figma access. The next screen was implemented from the existing approved JARVIS design; editable Figma synchronization is deferred. The quota was not bypassed and no new Figma frame is claimed.
+
+The Duplicate Finder page now has a folder picker, size/type/subfolder/read-budget controls, explicit scan/cancel actions, phase and byte counters, expandable verified groups, stable-key inspection, exact selected byte counts, and revalidated Open folder. Both file pages identify the active scan owner and offer navigation to it. Drafts/results/selection survive suite navigation; changing a filter does not relabel the previous snapshot. No removal is enabled.
+
+Local verification: 140 tests passed, 8 platform skips; Ruff and whitespace checks passed. Native Qt renders were inspected at 1400×940 and 680×360, including populated, empty, incomplete and scrolled selected-detail states. The visual fixtures were illustrative only; production starts empty. QML tests cover group expansion, selection after unrelated row shifts, keyboard movement, navigation persistence, narrow scrolling, real temporary fixture scanning, and changed-file folder validation.
+
+The fresh UI review found no Critical or Important issue. Two Minor findings are deferred: selected details do not repeat the modified date and human-readable size from rows/group headers; elapsed time is not yet displayed. Exact bytes, scan phases and partial outcomes remain available. Windows CI first exposed a test-only QUrl/native path separator comparison; the assertion now compares Path objects.
+
+Review decisions: new Figma synchronization remains deferred for cost reasons; native-render review was performed by the author while the reviewer inspected QML/tests. Backend internals retain their previous independent review and regression evidence. Interactive Explorer/cloud-provider/high-DPI/clean-machine packaging remain acceptance gates; maximum-scale latency has not been benchmarked at 100,000 entries. These limits are not presented as verified. Main remains unchanged and draft PR #3 contains the current project.
+
+Verified UI milestone: [CI run 38038572445](https://github.com/Jalen398/dekko-tools/actions/runs/38038572445) passed Windows and Ubuntu tests and Ruff at code commit `304ecbc523a6787867907830dc5210241ad55ddc`. Windows: 146 passed, 2 platform skips. Ubuntu: 140 passed, 8 platform skips. Subsequent documentation commits do not change the tested code. Native Explorer interaction, provider hydration, high-DPI and clean-machine packaging remain pending.
+
+## 2026-10-10: display polish and Windows packaging validation
+
+Continued the approved Duplicate Finder requirements: selected-copy details now repeat the modified date and readable size beside exact bytes, and running/terminal summaries show elapsed time. Both previous UI review minors were reproduced with failing tests and corrected. Local verification: 142 passed, 8 platform skips; Ruff and whitespace checks passed. A damaged local Ruff binary was reinstalled at the same pinned version; no dependency version changed.
+
+The existing Windows preview workflow now runs for relevant pull-request changes as well as manual dispatch. It runs the full test suite, builds the windowed PyInstaller folder bundle, checks that the executable stays running for ten seconds under Qt's offscreen/software backend, and uploads the complete folder as a 14-day artifact. This is an automated startup check, not a claim of clean-machine or interactive Explorer/high-DPI validation. Main is unchanged; artifacts are development previews, not signed releases.
+
+Verified packaging milestone at code commit `49bedd3aa0e69b2ca8117f9abaf22e46a8ad4adc`: [test run 38041357054](https://github.com/Jalen398/dekko-tools/actions/runs/38041357054) passed Windows (148 passed, 2 skips), Ubuntu (142 passed, 8 skips), and Ruff on both. [Build run 38041357108](https://github.com/Jalen398/dekko-tools/actions/runs/38041357108) passed its Windows tests, PyInstaller build, ten-second offscreen executable startup check, and artifact upload. [Preview artifact 11666211514](https://github.com/Jalen398/dekko-tools/actions/runs/38041357108/artifacts/11666211514) is 265,885,481 bytes and expires October 24, 2026. Clean-machine launch and interactive acceptance remain pending; subsequent documentation-only commits do not change the tested code.

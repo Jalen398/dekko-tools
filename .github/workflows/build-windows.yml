@@ -1,11 +1,19 @@
 name: Build Windows preview
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/build-windows.yml'
+      - 'packaging/**'
+      - 'src/**'
+      - 'requirements*.txt'
+      - 'pyproject.toml'
 permissions:
   contents: read
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -18,7 +26,27 @@ jobs:
           QT_QPA_PLATFORM: offscreen
           QT_QUICK_BACKEND: software
       - run: python -m PyInstaller --noconfirm --windowed --name DekkoTools --collect-all dekko_tools --collect-all PySide6 packaging/launch.py
+      - name: Smoke-test the packaged executable
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: |
+          $previewProcess = Start-Process -FilePath '.\dist\DekkoTools\DekkoTools.exe' -PassThru
+          try {
+            Start-Sleep -Seconds 10
+            $previewProcess.Refresh()
+            if ($previewProcess.HasExited) {
+              throw "Packaged app exited unexpectedly with code $($previewProcess.ExitCode)"
+            }
+          } finally {
+            if (-not $previewProcess.HasExited) {
+              Stop-Process -Id $previewProcess.Id -Force
+            }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: DekkoTools-Windows-preview
           path: dist/DekkoTools/
+          if-no-files-found: error
+          retention-days: 14

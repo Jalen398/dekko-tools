@@ -1,6 +1,6 @@
 # Windows validation gate
 
-Pending until run on Windows:
+Track automated evidence separately from interactive Windows acceptance:
 
 - [ ] Install pinned runtime and launch on Python 3.12 x64.
 - [ ] Verify CPU/RAM/disk/network values against Task Manager, accounting for sampling differences.
@@ -8,7 +8,7 @@ Pending until run on Windows:
 - [ ] Switch suites during sampling; preserve the PC page and keep receiving readings.
 - [ ] Close during sampling and confirm the process exits.
 - [ ] Save preferences and restart; validate configuration persistence.
-- [ ] Build preview executable in Windows CI.
+- [x] Build preview executable in Windows CI; automated offscreen startup passed (run 38041357108).
 - [ ] Launch artifact on a clean normal-user Windows profile without Python.
 - [ ] Check Qt/QML dependencies and required third-party notices in the package.
 
@@ -30,3 +30,26 @@ Still requires interactive validation:
 The current module performs metadata-only inspection and offers no removal. Directory identity rechecks detect observed replacements; concurrent filesystem changes are not an atomic snapshot. Any future destructive workflow needs separate handle-based validation, preview and explicit confirmation.
 
 Final automated evidence: [run 37944896574](https://github.com/Jalen398/dekko-tools/actions/runs/37944896574) passed Windows and Ubuntu tests and Ruff at commit `2157f491f7d0a48a88786d48408bbe763a115a0f`. This includes the directory-replacement and bundled-install regression fixes. Interactive checks above remain pending. Subsequent evidence-only documentation commits do not change the tested runtime or tests.
+
+## Duplicate Finder backend checkpoint — 2026-10-10
+
+Automated Windows and Ubuntu tests and Ruff passed at code commit `62d76fcd19e69fbaa093809820fde68d18ecf456` in [run 38018680146](https://github.com/Jalen398/dekko-tools/actions/runs/38018680146): Windows 127 passed, 2 non-Windows-only skips; Ubuntu 122 passed, 7 platform skips. Native Windows coverage includes snapshot identity/read verification, rejection of writable files, junction and protected SUBST aliases, and repeated handle cleanup. The initial failed Windows run exposed a malformed simulated volume path in the test adapter; a portable Windows-path regression reproduces the issue and the adapter was corrected.
+
+This evidence applies to the guarded Duplicate Finder content reader. It does not turn the existing metadata-only Large Files policy into canonical mutation authorization.
+
+Remaining gates:
+
+- [x] Grouped Duplicate Finder QML integration and native desktop/narrow render inspection using the existing approved design. Editable Figma synchronization is deferred.
+- [ ] Provider-backed OneDrive/cloud hydration behavior under normal user permissions; `OPEN_NO_RECALL` is not a universal provider guarantee.
+- [ ] Interactive slow/removable-drive cancellation, file locking behavior, Explorer actions, keyboard access and display scaling.
+- [ ] Clean-machine packaging and normal-user `.exe` launch.
+
+No content is executed, no files are removed, no privileges are elevated, and no Windows security settings are changed. Ancestor metadata handles are retained during each content unit (bounded to 256 ancestors); this prevents rename/replacement but can conservatively skip inaccessible or unusually deep paths. Results are a read-only session snapshot, never an atomic guarantee against future filesystem changes.
+
+Final corrected automated evidence: [run 38018979035](https://github.com/Jalen398/dekko-tools/actions/runs/38018979035) passed Windows and Ubuntu tests and Ruff at code commit `88d2dadad3f4f2a24afc3a7e9c4eda1b01fed0e2`. Windows: 133 passed, 2 non-Windows-only skips. Ubuntu: 127 passed, 8 platform skips. This includes all three review corrections and the real Windows root-replacement fixture. Subsequent documentation-only commits do not change the tested code.
+
+Verified UI milestone: [CI run 38038572445](https://github.com/Jalen398/dekko-tools/actions/runs/38038572445) passed Windows and Ubuntu tests and Ruff at code commit `304ecbc523a6787867907830dc5210241ad55ddc`. Windows: 146 passed, 2 platform skips. Ubuntu: 140 passed, 8 platform skips. Subsequent documentation commits do not change the tested code. Native Explorer interaction, provider hydration, high-DPI and clean-machine packaging remain pending.
+
+## First packaged Windows preview — 2026-10-10
+
+Verified packaging milestone at code commit `49bedd3aa0e69b2ca8117f9abaf22e46a8ad4adc`: [test run 38041357054](https://github.com/Jalen398/dekko-tools/actions/runs/38041357054) passed Windows (148 passed, 2 skips), Ubuntu (142 passed, 8 skips), and Ruff on both. [Build run 38041357108](https://github.com/Jalen398/dekko-tools/actions/runs/38041357108) passed its Windows tests, PyInstaller build, ten-second offscreen executable startup check, and artifact upload. [Preview artifact 11666211514](https://github.com/Jalen398/dekko-tools/actions/runs/38041357108/artifacts/11666211514) is 265,885,481 bytes and expires October 24, 2026. Clean-machine launch and interactive acceptance remain pending; subsequent documentation-only commits do not change the tested code.
