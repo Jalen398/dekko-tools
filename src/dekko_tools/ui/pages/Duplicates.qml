@@ -160,6 +160,7 @@ ColumnLayout {
             anchors.margins: 20; spacing: 12
             Copy { text: "INSPECTED COPY"; color: "#60d9ee"; font.pixelSize: 11 }
             Copy { text: files.selectedDetails.path || "Expand a group and select a copy to inspect its full path."; color: "#edf5ff"; wrapMode: Text.WrapAnywhere }
+            Copy { visible: files.selectedDetails.path !== undefined; text: (files.selectedDetails.sizeText || "") + " · Modified " + (files.selectedDetails.modifiedText || ""); font.pixelSize: 12 }
             Copy { visible: files.selectedDetails.path !== undefined; text: (files.selectedDetails.exactBytes || "0") + " bytes exactly · Verified at scan time. Files may change afterward."; font.pixelSize: 11 }
             ActionButton { text: "Open folder"; enabled: !files.busy && files.selectedDetails.path !== undefined; onClicked: files.openSelectedFolder() }
         }

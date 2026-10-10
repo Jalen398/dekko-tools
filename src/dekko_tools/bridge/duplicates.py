@@ -1,5 +1,6 @@
 """Persistent, read-only duplicate inspection state and validated folder actions."""
 from pathlib import Path
+from datetime import datetime
 
 from PySide6.QtCore import QObject, Property, QUrl, Signal, Slot
 from PySide6.QtGui import QDesktopServices
@@ -143,7 +144,8 @@ class DuplicatesBridge(QObject):
             if self._state != 'CANCELLING':
                 self._state = p.phase
             self._progress = (f'{p.inspected:,} inspected · {p.candidates:,} candidates · {p.hashed:,} hashed'
-                              f' · {p.bytes_read / 1024**3:.2f} GiB read · {p.groups:,} groups · {p.skipped:,} skipped')
+                              f' · {p.bytes_read / 1024**3:.2f} GiB read · {p.groups:,} groups · {p.skipped:,} skipped'
+                              f' · {p.elapsed_seconds:.0f}s elapsed')
         self.changed.emit()
 
     def _finished(self, owner, task_id, result):
@@ -154,7 +156,8 @@ class DuplicatesBridge(QObject):
         self._selected = {}
         self._state = result.outcome
         self._progress = (f'{len(result.groups):,} verified groups · {result.redundant_bytes:,} redundant logical bytes'
-                          f' · {result.progress.bytes_read / 1024**3:.2f} GiB read · {result.progress.skipped:,} skipped')
+                          f' · {result.progress.bytes_read / 1024**3:.2f} GiB read · {result.progress.skipped:,} skipped'
+                          f' · {result.progress.elapsed_seconds:.0f}s elapsed')
         self._notice = ', '.join(f'{reason}: {count}' for reason, count in result.progress.skip_counts)
         if result.outcome in ('CANCELLED', 'RESULT LIMIT REACHED'):
             self._notice = f'Incomplete scan: {result.progress.limit_reason or "cancelled"}. Only completed groups are shown. ' + self._notice
@@ -178,8 +181,17 @@ class DuplicatesBridge(QObject):
     @Slot(str)
     def selectKey(self, key):
         entry = self._model.entry_for_key(key)
-        self._selected = ({'key': key, 'path': str(entry.path), 'exactBytes': str(entry.logical_bytes)}
-                          if entry else {})
+        self._selected = {}
+        if entry:
+            try:
+                modified = datetime.fromtimestamp(entry.modified_ns / 1e9).astimezone().strftime('%Y-%m-%d %H:%M')
+            except (ValueError, OSError, OverflowError):
+                modified = 'Date unavailable'
+            size = (f'{entry.logical_bytes / 1024**3:.2f} GiB' if entry.logical_bytes >= 1024**3 else
+                    f'{entry.logical_bytes / 1024**2:.2f} MiB' if entry.logical_bytes >= 1024**2 else
+                    f'{entry.logical_bytes:,} bytes')
+            self._selected = {'key': key, 'path': str(entry.path), 'exactBytes': str(entry.logical_bytes),
+                              'modifiedText': modified, 'sizeText': size}
         self.changed.emit()
 
     @Slot()

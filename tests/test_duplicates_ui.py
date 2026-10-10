@@ -234,3 +234,26 @@ def test_keyboard_selection_survives_unrelated_group_expansion(qtbot, tmp_path):
     assert not errors
     window.close()
     c.shutdown()
+
+
+def test_selected_details_include_date_and_readable_size(qtbot, tmp_path):
+    b = populated(tmp_path, size=256 * 1024**2)
+    b.toggleGroup('g0')
+    b.selectKey(b.model.key_at(1))
+    assert b.selectedDetails['sizeText'] == '256.00 MiB'
+    assert b.selectedDetails['modifiedText']
+    assert b.selectedDetails['exactBytes'] == str(256 * 1024**2)
+    b.shutdown()
+
+
+def test_elapsed_time_visible_during_and_after_scan(qtbot, tmp_path):
+    from dekko_tools.services.duplicate_models import DuplicateEvent
+    b = populated(tmp_path)
+    b._task_id = 'elapsed'
+    progress = DuplicateProgress('elapsed', phase='HASHING', elapsed_seconds=65)
+    b._event('duplicates', 'elapsed', DuplicateEvent('elapsed', 'progress', progress))
+    assert '65s elapsed' in b.progressText
+    now = datetime.now(timezone.utc)
+    b._finished('duplicates', 'elapsed', DuplicateResult('elapsed', (), 'SCAN COMPLETE', now, now, progress))
+    assert '65s elapsed' in b.progressText
+    b.shutdown()
