@@ -1,6 +1,6 @@
 # Windows validation gate
 
-Pending until run on Windows:
+Track automated evidence separately from interactive Windows acceptance:
 
 - [ ] Install pinned runtime and launch on Python 3.12 x64.
 - [ ] Verify CPU/RAM/disk/network values against Task Manager, accounting for sampling differences.
@@ -8,7 +8,7 @@ Pending until run on Windows:
 - [ ] Switch suites during sampling; preserve the PC page and keep receiving readings.
 - [ ] Close during sampling and confirm the process exits.
 - [ ] Save preferences and restart; validate configuration persistence.
-- [ ] Build preview executable in Windows CI.
+- [x] Build preview executable in Windows CI; automated offscreen startup passed (run 38041357108).
 - [ ] Launch artifact on a clean normal-user Windows profile without Python.
 - [ ] Check Qt/QML dependencies and required third-party notices in the package.
 
@@ -49,3 +49,7 @@ No content is executed, no files are removed, no privileges are elevated, and no
 Final corrected automated evidence: [run 38018979035](https://github.com/Jalen398/dekko-tools/actions/runs/38018979035) passed Windows and Ubuntu tests and Ruff at code commit `88d2dadad3f4f2a24afc3a7e9c4eda1b01fed0e2`. Windows: 133 passed, 2 non-Windows-only skips. Ubuntu: 127 passed, 8 platform skips. This includes all three review corrections and the real Windows root-replacement fixture. Subsequent documentation-only commits do not change the tested code.
 
 Verified UI milestone: [CI run 38038572445](https://github.com/Jalen398/dekko-tools/actions/runs/38038572445) passed Windows and Ubuntu tests and Ruff at code commit `304ecbc523a6787867907830dc5210241ad55ddc`. Windows: 146 passed, 2 platform skips. Ubuntu: 140 passed, 8 platform skips. Subsequent documentation commits do not change the tested code. Native Explorer interaction, provider hydration, high-DPI and clean-machine packaging remain pending.
+
+## First packaged Windows preview — 2026-10-10
+
+Verified packaging milestone at code commit `49bedd3aa0e69b2ca8117f9abaf22e46a8ad4adc`: [test run 38041357054](https://github.com/Jalen398/dekko-tools/actions/runs/38041357054) passed Windows (148 passed, 2 skips), Ubuntu (142 passed, 8 skips), and Ruff on both. [Build run 38041357108](https://github.com/Jalen398/dekko-tools/actions/runs/38041357108) passed its Windows tests, PyInstaller build, ten-second offscreen executable startup check, and artifact upload. [Preview artifact 11666211514](https://github.com/Jalen398/dekko-tools/actions/runs/38041357108/artifacts/11666211514) is 265,885,481 bytes and expires October 24, 2026. Clean-machine launch and interactive acceptance remain pending; subsequent documentation-only commits do not change the tested code.
