@@ -42,7 +42,7 @@ class FakeApi:
 
     def final_path(self, handle):
         path = self.handles[handle]
-        return self.locations.get(path, '\\\\?\\Volume{fixture}' + str(path).replace('/', '\\'))
+        return self.locations.get(path, '\\\\?\\Volume{fixture}' + '\\' + str(path.relative_to(path.anchor)).replace('/', '\\'))
 
     def read(self, handle, amount):
         self.reads += 1
@@ -224,3 +224,11 @@ def test_native_subst_protection(fixture):
                 pytest.fail('Protected content through SUBST must be rejected')
     finally:
         subprocess.run(['subst', drive, '/D'], check=True, capture_output=True)
+
+
+def test_fake_canonical_paths_are_valid_for_windows_drives():
+    from pathlib import PureWindowsPath
+    from dekko_tools.safety.windows_reader import _location
+    api = FakeApi()
+    api.handles[1] = PureWindowsPath('C:/fixture/file')
+    assert _location(api.final_path(1)).endswith(r'\fixture\file')
