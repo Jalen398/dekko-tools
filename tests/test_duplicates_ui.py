@@ -1,6 +1,7 @@
 from dataclasses import replace
 from datetime import datetime, timezone
 from threading import Event
+from pathlib import Path
 
 from PySide6.QtCore import QObject, QUrl
 from PySide6.QtQml import QQmlApplicationEngine
@@ -128,7 +129,7 @@ def test_open_revalidates_original_selected_copy(qtbot, tmp_path):
     b.toggleGroup('g0')
     b.openSelectedFolder()
     qtbot.waitUntil(lambda: len(opened) == 1)
-    assert opened[0].toLocalFile() == str(tmp_path)
+    assert Path(opened[0].toLocalFile()) == tmp_path
     (tmp_path / 'copy-1-0.zip').unlink()
     b.openSelectedFolder()
     qtbot.waitUntil(lambda: b._open_task is None)
