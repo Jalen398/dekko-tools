@@ -1,19 +1,18 @@
 """Persistent file-tool state and narrow, validated UI actions."""
 import logging
-import sys
 from datetime import date, datetime, time
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from platformdirs import user_config_path, user_log_path
 from PySide6.QtCore import QObject, Property, QUrl, Signal, Slot
 from PySide6.QtGui import QDesktopServices
 
-from ..core.scan_tasks import ScanTaskManager
+from ..core.config import Settings
+from ..core.file_scan_coordinator import FileScanCoordinator
 from ..core.tasks import TaskManager
-from ..safety.windows_paths import windows_policy
 from ..services.file_models import ScanQuery
-from ..services.filesystem import fingerprint
+from ..services.large_files import scan_large_files
+from .file_actions import policy_factory as make_policy_factory, validated_parent
 from .file_list import FileListModel
 
 
@@ -47,16 +46,18 @@ class FileToolsBridge(QObject):
     changed = Signal()
     draftChanged = Signal()
 
-    def __init__(self, parent=None, policy_factory=None, opener=None, settings_provider=None):
+    def __init__(self, parent=None, policy_factory=None, opener=None, settings_provider=None, coordinator=None):
         super().__init__(parent)
         self._injected_policy = policy_factory
         self._settings_provider = settings_provider
         self._opener = opener or QDesktopServices.openUrl
         self._model = FileListModel(self)
-        self.tasks = ScanTaskManager(self)
-        self.tasks.event.connect(self._event)
-        self.tasks.finished.connect(self._finished)
-        self.tasks.failed.connect(self._failed)
+        self._owns_coordinator = coordinator is None
+        self.coordinator = coordinator if coordinator is not None else FileScanCoordinator(self)
+        self.coordinator.event.connect(self._route_event)
+        self.coordinator.finished.connect(self._route_finished)
+        self.coordinator.failed.connect(self._route_failed)
+        self.coordinator.changed.connect(self.changed)
         self._open_tasks = TaskManager(self)
         self._open_tasks.finished.connect(self._opened)
         self._open_tasks.failed.connect(self._open_failed)
@@ -96,7 +97,15 @@ class FileToolsBridge(QObject):
 
     @Property(bool, notify=changed)
     def busy(self):
-        return self.tasks.busy
+        return self.coordinator.busy and self.coordinator.owner == 'large_files'
+
+    @Property(bool, notify=changed)
+    def scanBlocked(self):
+        return self.coordinator.busy and self.coordinator.owner != 'large_files'
+
+    @Property(str, notify=changed)
+    def activeScanOwner(self):
+        return self.coordinator.owner
 
     @Property('QVariantMap', notify=draftChanged)
     def draft(self):
@@ -115,12 +124,8 @@ class FileToolsBridge(QObject):
     def _policy_factory(self):
         if self._injected_policy:
             return self._injected_policy
-        exclusions = tuple(Path(p) for p in self._settings_provider().exclusions) if self._settings_provider else ()
-        app_paths = (Path(__file__).parents[1], user_config_path('DekkoTools', appauthor=False),
-                     user_log_path('DekkoTools', appauthor=False))
-        if getattr(sys, 'frozen', False):
-            app_paths = (*app_paths, Path(sys.executable).parent)
-        return lambda: windows_policy(exclusions, app_paths)
+        settings = self._settings_provider() if self._settings_provider else Settings()
+        return make_policy_factory(settings)
 
     @Slot(QUrl, str, str, str, str, str, str)
     def startScan(self, root_url, minimum_mib, maximum_mib, extensions, subfolder, modified_after, modified_before):
@@ -137,6 +142,12 @@ class FileToolsBridge(QObject):
             self._notice = str(exc)
             self.changed.emit()
             return
+        try:
+            task_id = self.coordinator.start('large_files', scan_large_files, query, self._policy_factory())
+        except RuntimeError:
+            self._notice = 'Another file scan is active. Wait for it to finish or cancel it in its tool.'
+            self.changed.emit()
+            return
         self._model.replace(())
         self._selected = {}
         self._notice = ''
@@ -146,16 +157,28 @@ class FileToolsBridge(QObject):
                          f' | Modified: {modified_after or "any"} to {modified_before or "any"}')
         self._state = 'SCANNING'
         self._progress = 'Inspecting metadata. Total work is unknown. Live rows are not yet sorted.'
-        self._task_id = self.tasks.start(query, self._policy_factory())
+        self._task_id = task_id
         self.changed.emit()
 
     @Slot()
     def cancelScan(self):
         if self.busy:
-            self.tasks.cancel()
+            self.coordinator.cancel('large_files', self._task_id)
             self._state = 'CANCELLING'
             self._notice = 'Waiting for the current filesystem read to return.'
             self.changed.emit()
+
+    def _route_event(self, owner, task_id, event):
+        if owner == 'large_files':
+            self._event(task_id, event)
+
+    def _route_finished(self, owner, task_id, result):
+        if owner == 'large_files':
+            self._finished(task_id, result)
+
+    def _route_failed(self, owner, task_id, reason):
+        if owner == 'large_files':
+            self._failed(task_id, reason)
 
     def _event(self, task_id, event):
         if task_id != self._task_id:
@@ -207,13 +230,7 @@ class FileToolsBridge(QObject):
         entry = self._model.entry_at(self._selected['row'])
         root, factory = self._query.root, self._policy_factory()
         def validate(cancel):
-            policy = factory()
-            policy.validate_root(root)
-            info, reason = policy.inspect(entry.path, root)
-            if reason or info is None or fingerprint(info) != (entry.identity, entry.logical_bytes, entry.modified_ns):
-                raise ValueError('File changed or unavailable.')
-            policy.validate_root(entry.path.parent)
-            return str(entry.path.parent)
+            return str(validated_parent(entry, root, factory()))
         self._open_task = self._open_tasks.submit('pc_tools', 'large_files', validate)
 
     def _opened(self, task_id, suite, module, folder):
@@ -231,5 +248,6 @@ class FileToolsBridge(QObject):
             self.changed.emit()
 
     def shutdown(self):
-        self.tasks.shutdown()
+        if self._owns_coordinator:
+            self.coordinator.shutdown()
         self._open_tasks.shutdown()
