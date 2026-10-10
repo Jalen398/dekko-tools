@@ -5,7 +5,7 @@ import stat
 from contextlib import ExitStack, contextmanager
 from types import SimpleNamespace
 
-from ..services.content_reader import CHUNK_BYTES, ReadRejected
+from ..services.content_reader import CHUNK_BYTES, ReadProtectionUnavailable, ReadRejected
 from ..services.filesystem import fingerprint, identity
 from .paths import contains, unsafe_attributes
 
@@ -21,6 +21,27 @@ class WindowsContentReader:
     def __init__(self, policy, *, api=None):
         self.policy = policy
         self.api = api if api is not None else _NativeApi()
+        self._root = None
+        self._root_identity = None
+        self._blocked = ()
+
+    def prepare(self, root, root_identity):
+        """Establish the scan's root snapshot and required canonical protection.
+
+        Called once before enumeration. Any failure aborts the scan, rather
+        than turning an unusable safety configuration into per-file skips.
+        """
+        self._root = None
+        try:
+            root = self.policy.validate_root(root)
+            with self._locked_path(root) as records:
+                if root_identity is None or records[-1][2] != root_identity:
+                    raise ReadRejected('changed')
+            blocked = tuple(self.canonical_location(p, allow_missing=True)
+                            for p in (*self.policy.protected, *self.policy.exclusions))
+        except (OSError, ValueError, ReadRejected):
+            raise ReadProtectionUnavailable() from None
+        self._root, self._root_identity, self._blocked = root, root_identity, blocked
 
     @contextmanager
     def _locked_path(self, path, *, content=False):
@@ -47,6 +68,8 @@ class WindowsContentReader:
                     raise ReadRejected(reason)
                 if identity(info) is None or identity(info) != identity(before):
                     raise ReadRejected('changed')
+                if part == self._root and identity(info) != self._root_identity:
+                    raise ReadRejected('changed_root')
                 if index < len(parts) - 1 and not stat.S_ISDIR(info.st_mode):
                     raise ReadRejected('invalid_ancestor')
                 records.append((part, handle, identity(info), _location(self.api.final_path(handle))))
@@ -70,18 +93,18 @@ class WindowsContentReader:
     def open(self, entry, root):
         try:
             root = self.policy.validate_root(root)
+            if self._root is None or root != self._root:
+                raise ReadProtectionUnavailable()
             info, reason = self.policy.inspect(entry.path, root)
             if reason or info is None:
                 raise ReadRejected(reason or 'unavailable')
             if entry.identity is None or fingerprint(info) != (entry.identity, entry.logical_bytes, entry.modified_ns):
                 raise ReadRejected('changed')
-            blocked = tuple(self.canonical_location(p, allow_missing=True)
-                            for p in (*self.policy.protected, *self.policy.exclusions))
             with self._locked_path(entry.path, content=True) as records:
                 root_records = [item for item in records if item[0] == root]
                 if len(root_records) != 1:
                     raise ReadRejected('outside_root')
-                stream = _Stream(self, entry, root, records, root_records[0][3], blocked)
+                stream = _Stream(self, entry, root, records, root_records[0][3], self._blocked)
                 stream.verify()
                 yield stream
         except (OSError, ValueError):

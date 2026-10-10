@@ -7,7 +7,7 @@ from threading import Event
 import pytest
 
 from dekko_tools.safety.paths import PathPolicy
-from dekko_tools.services.content_reader import ReadBudget, ReadRejected
+from dekko_tools.services.content_reader import ReadBudget, ReadProtectionUnavailable, ReadRejected
 from dekko_tools.services.duplicate_models import DuplicateQuery
 from dekko_tools.services.duplicates import scan_duplicates
 from dekko_tools.services.file_models import ScanQuery
@@ -22,6 +22,9 @@ class Reader:
         self.hook = None
         self.short = set()
         self.denied = set()
+
+    def prepare(self, root, root_identity):
+        assert root_identity is not None
 
     @contextmanager
     def open(self, entry, root):
@@ -245,3 +248,43 @@ def test_emit_rejection_cancels_without_another_read(tmp_path):
     result = run(tmp_path, {'a': b'x', 'b': b'x'}, reader=reader, emit=lambda event: False)
     assert result.outcome == 'CANCELLED'
     assert not reader.opened
+
+
+def test_budget_keeps_completed_digest_group_of_same_size(tmp_path):
+    result = run(tmp_path, {'a': b'aaa', 'b': b'aaa', 'c': b'bbb', 'd': b'bbb'}, budget=ReadBudget(19))
+    assert names(result) == [{'a', 'b'}]
+    assert result.outcome == 'RESULT LIMIT REACHED'
+    assert result.progress.bytes_read == 19
+
+
+def test_cancel_keeps_completed_digest_group_of_same_size(tmp_path):
+    reader, cancel = Reader(), Event()
+    def hook(entry, action):
+        if entry.path.name == 'c' and reader.opened.count('c') == 2:
+            cancel.set()
+    reader.hook = hook
+    result = run(tmp_path, {'a': b'aaa', 'b': b'aaa', 'c': b'bbb', 'd': b'bbb'}, reader=reader, cancel=cancel)
+    assert names(result) == [{'a', 'b'}]
+    assert result.outcome == 'CANCELLED'
+
+
+def test_required_protection_failure_stops_scan_before_content(tmp_path):
+    from test_windows_reader import FakeApi
+    from dekko_tools.safety.windows_reader import WindowsContentReader
+    (tmp_path / 'a').write_bytes(b'abc')
+    (tmp_path / 'b').write_bytes(b'abc')
+    protected = tmp_path / 'protected'
+    protected.mkdir()
+    api = FakeApi()
+    original = api.final_path
+    def unavailable(handle):
+        if api.handles[handle] == protected:
+            raise PermissionError()
+        return original(handle)
+    api.final_path = unavailable
+    reader = WindowsContentReader(PathPolicy(protected=(protected,)), api=api)
+    with pytest.raises(ReadProtectionUnavailable, match='protection_unavailable'):
+        scan_duplicates('t', DuplicateQuery(ScanQuery(tmp_path, minimum_bytes=0)),
+                        PathPolicy(protected=(protected,)), Event(), lambda e: True, reader=reader)
+    assert api.reads == 0
+    assert not api.handles

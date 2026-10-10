@@ -17,6 +17,12 @@ class ReadRejected(Exception):
         super().__init__(reason)
 
 
+class ReadProtectionUnavailable(ReadRejected):
+    """Fatal scan setup failure, never an isolated candidate skip."""
+    def __init__(self):
+        super().__init__('protection_unavailable')
+
+
 class ReadLimitReached(ReadRejected):
     def __init__(self):
         super().__init__('read_budget')
@@ -33,6 +39,7 @@ class GuardedStream(Protocol):
 
 
 class ContentReader(Protocol):
+    def prepare(self, root: Path, root_identity: tuple[int, int]) -> None: ...
     def open(self, entry: FileEntry, root: Path) -> ContextManager[GuardedStream]: ...
 
 

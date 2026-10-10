@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from ..safety.windows_reader import WindowsContentReader
 from .content_reader import CHUNK_BYTES, ReadBudget, ReadCancelled, ReadLimitReached, ReadRejected
 from .duplicate_models import DuplicateEvent, DuplicateGroup, DuplicateProgress, DuplicateResult
-from .filesystem import walk_files
+from .filesystem import identity, walk_files
 from .large_files import matches
 
 
@@ -101,6 +101,8 @@ def scan_duplicates(task_id, query, policy, cancel, emit, *, reader=None, budget
     began = time.monotonic()
     policy = replace(policy, exclusions=(*policy.exclusions, *query.scan.exclusions))
     reader = reader if reader is not None else WindowsContentReader(policy)
+    root = policy.validate_root(query.scan.root)
+    reader.prepare(root, identity(root.lstat()))
     budget = budget if budget is not None else ReadBudget(query.read_budget_bytes)
     progress = DuplicateProgress(task_id)
     skips, traversal_skips = Counter(), Counter()
@@ -172,8 +174,8 @@ def scan_duplicates(task_id, query, policy, cancel, emit, *, reader=None, budget
                     skips['unavailable'] += 1
                 report()
             report(phase='VERIFYING')
-            pending = []
             for digest, members in digests.items():
+                pending = []
                 if len(members) < 2:
                     continue
                 classes = []
@@ -213,13 +215,13 @@ def scan_duplicates(task_id, query, policy, cancel, emit, *, reader=None, budget
                                 break
                     if len(verified) >= 2:
                         pending.append(DuplicateGroup(f'{task_id}:{len(groups) + len(pending)}', tuple(verified), digest))
-            _check_cancel(cancel)
-            groups.extend(pending)
-            for offset in range(0, len(pending), 50):
-                if not emit(DuplicateEvent(task_id, 'groups', tuple(pending[offset:offset + 50]))):
-                    cancel.set()
-                    break
-            report()
+                _check_cancel(cancel)
+                groups.extend(pending)
+                for offset in range(0, len(pending), 50):
+                    if not emit(DuplicateEvent(task_id, 'groups', tuple(pending[offset:offset + 50]))):
+                        cancel.set()
+                        break
+                report()
     except ReadCancelled:
         cancel.set()
     except ReadLimitReached:

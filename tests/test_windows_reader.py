@@ -61,9 +61,15 @@ def fixture(tmp_path):
     return root, entry, api
 
 
+def prepared_reader(policy, root, api=None):
+    reader = WindowsContentReader(policy, api=api)
+    reader.prepare(root, identity(root.stat()))
+    return reader
+
+
 def rejected(root, entry, api, policy=None):
     with pytest.raises(ReadRejected):
-        with WindowsContentReader(policy or PathPolicy(), api=api).open(entry, root) as stream:
+        with prepared_reader(policy or PathPolicy(), root, api=api).open(entry, root) as stream:
             stream.read(1)
     assert api.reads == 0
     assert not api.handles
@@ -118,7 +124,7 @@ def test_missing_required_canonical_root_fails_closed(fixture):
 
 def test_missing_exclusion_uses_existing_ancestor(fixture, tmp_path):
     root, entry, api = fixture
-    reader = WindowsContentReader(PathPolicy(exclusions=(tmp_path / 'future' / 'logs',)), api=api)
+    reader = prepared_reader(PathPolicy(exclusions=(tmp_path / 'future' / 'logs',)), root, api=api)
     with reader.open(entry, root) as stream:
         assert stream.read(3) == b'abc'
     assert not api.handles
@@ -126,7 +132,7 @@ def test_missing_exclusion_uses_existing_ancestor(fixture, tmp_path):
 
 def test_verify_detects_same_size_modification(fixture):
     root, entry, api = fixture
-    with WindowsContentReader(PathPolicy(), api=api).open(entry, root) as stream:
+    with prepared_reader(PathPolicy(), root, api=api).open(entry, root) as stream:
         api.mutations[entry.path] = {'st_mtime_ns': entry.modified_ns + 1}
         with pytest.raises(ReadRejected):
             stream.verify()
@@ -150,7 +156,7 @@ def test_non_windows_has_no_unguarded_fallback():
 @pytest.mark.skipif(os.name != 'nt', reason='Requires native Windows file handles')
 def test_native_read_and_identity(fixture):
     root, entry, _ = fixture
-    with WindowsContentReader(PathPolicy()).open(entry, root) as stream:
+    with prepared_reader(PathPolicy(), root).open(entry, root) as stream:
         assert stream.read(3) == b'abc'
         stream.verify()
 
@@ -160,7 +166,7 @@ def test_native_writer_conflict(fixture):
     root, entry, _ = fixture
     with entry.path.open('r+b'):
         with pytest.raises(ReadRejected):
-            with WindowsContentReader(PathPolicy()).open(entry, root):
+            with prepared_reader(PathPolicy(), root).open(entry, root):
                 pytest.fail('Writable file must be rejected')
 
 
@@ -169,7 +175,7 @@ def test_native_reader_closes_handles(fixture):
     import psutil
     root, entry, _ = fixture
     process = psutil.Process()
-    reader = WindowsContentReader(PathPolicy())
+    reader = prepared_reader(PathPolicy(), root)
     before = process.num_handles()
     for _ in range(20):
         with reader.open(entry, root) as stream:
@@ -195,7 +201,7 @@ def test_native_junction_rejected(fixture, tmp_path):
     try:
         linked = replace(entry, path=link / entry.path.name)
         with pytest.raises(ReadRejected):
-            with WindowsContentReader(PathPolicy()).open(linked, root):
+            with prepared_reader(PathPolicy(), root).open(linked, root):
                 pytest.fail('Junction content must be rejected')
     finally:
         link.rmdir()
@@ -220,7 +226,7 @@ def test_native_subst_protection(fixture):
         alias_root = Path(drive + '\\')
         alias = replace(entry, path=alias_root / entry.path.name)
         with pytest.raises(ReadRejected):
-            with WindowsContentReader(PathPolicy(protected=(root,))).open(alias, alias_root):
+            with prepared_reader(PathPolicy(protected=(root,)), alias_root).open(alias, alias_root):
                 pytest.fail('Protected content through SUBST must be rejected')
     finally:
         subprocess.run(['subst', drive, '/D'], check=True, capture_output=True)
@@ -232,3 +238,32 @@ def test_fake_canonical_paths_are_valid_for_windows_drives():
     api = FakeApi()
     api.handles[1] = PureWindowsPath('C:/fixture/file')
     assert _location(api.final_path(1)).endswith(r'\fixture\file')
+
+
+def test_root_replaced_after_scan_snapshot_has_zero_reads(fixture):
+    root, entry, api = fixture
+    reader = WindowsContentReader(PathPolicy(), api=api)
+    root_id = identity(root.stat())
+    reader.prepare(root, root_id)
+    old = root.with_name('old')
+    root.rename(old)
+    root.mkdir()
+    (old / entry.path.name).rename(entry.path)
+    with pytest.raises(ReadRejected):
+        with reader.open(entry, root) as stream:
+            stream.read(1)
+    assert api.reads == 0
+    assert not api.handles
+
+
+@pytest.mark.skipif(os.name != 'nt', reason='Requires native Windows root replacement')
+def test_native_root_replaced_after_snapshot(fixture):
+    root, entry, _ = fixture
+    reader = prepared_reader(PathPolicy(), root)
+    old = root.with_name('old')
+    root.rename(old)
+    root.mkdir()
+    (old / entry.path.name).rename(entry.path)
+    with pytest.raises(ReadRejected):
+        with reader.open(entry, root) as stream:
+            stream.read(1)

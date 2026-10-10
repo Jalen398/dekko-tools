@@ -146,3 +146,28 @@ coordinator.shutdown()
 '''
     subprocess.run([sys.executable, '-c', script], timeout=3, check=True,
                    env=dict(os.environ, PYTHONPATH=str(Path(__file__).parents[1] / 'src')))
+
+
+def test_protection_discovery_failure_routes_to_terminal_error(qtbot, tmp_path):
+    from functools import partial
+    from dekko_tools.services.content_reader import ReadProtectionUnavailable
+    from dekko_tools.services.duplicate_models import DuplicateQuery
+    from dekko_tools.services.duplicates import scan_duplicates
+    from dekko_tools.services.file_models import ScanQuery
+
+    class UnavailableReader:
+        def prepare(self, root, root_identity):
+            raise ReadProtectionUnavailable()
+        def open(self, entry, root):
+            pytest.fail('Content must not open after a fatal protection failure')
+
+    coordinator = FileScanCoordinator()
+    results, failures = [], []
+    coordinator.finished.connect(lambda *args: results.append(args))
+    coordinator.failed.connect(lambda *args: failures.append(args))
+    task = coordinator.start('duplicates', partial(scan_duplicates, reader=UnavailableReader()),
+                             DuplicateQuery(ScanQuery(tmp_path)), PathPolicy)
+    qtbot.waitUntil(lambda: not coordinator.busy)
+    assert not results
+    assert failures == [('duplicates', task, 'ReadProtectionUnavailable')]
+    coordinator.shutdown()
