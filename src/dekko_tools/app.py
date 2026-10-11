@@ -11,6 +11,8 @@ from PySide6.QtGui import QGuiApplication, QIcon
 from PySide6.QtQml import QQmlApplicationEngine
 
 from .bridge.file_tools import FileToolsBridge
+from .bridge.apps import AppsBridge
+from .bridge.storage import StorageBridge
 from .bridge.duplicates import DuplicatesBridge
 from .core.config import load_settings, save_settings
 from .core.navigation import Navigation
@@ -37,6 +39,9 @@ class Controller(QObject):
         self.file_scans = FileScanCoordinator(self)
         self._file_tools = FileToolsBridge(self, settings_provider=lambda: self.settings, coordinator=self.file_scans)
         self._duplicate_tools = DuplicatesBridge(self, coordinator=self.file_scans, settings_provider=lambda: self.settings)
+        self._storage_tools = StorageBridge(self, coordinator=self.file_scans, settings_provider=lambda: self.settings)
+        self._apps_tools = AppsBridge(self, coordinator=self.file_scans,
+                                      marker_path=self.config_path.parent / 'uninstall-pending')
         self._metrics = {}
         self._history = []
         self._adapters = []
@@ -58,6 +63,14 @@ class Controller(QObject):
         if start:
             self._timer.start()
             self.refresh()
+
+    @Property(QObject, constant=True)
+    def storageTools(self):
+        return self._storage_tools
+
+    @Property(QObject, constant=True)
+    def appsTools(self):
+        return self._apps_tools
 
     @Property(QObject, constant=True)
     def fileTools(self):
@@ -217,6 +230,8 @@ class Controller(QObject):
         self.tasks.shutdown()
         self._file_tools.shutdown()
         self._duplicate_tools.shutdown()
+        self._storage_tools.shutdown()
+        self._apps_tools.shutdown()
         self.file_scans.shutdown()
 
 

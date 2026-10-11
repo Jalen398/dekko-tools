@@ -171,3 +171,21 @@ def test_protection_discovery_failure_routes_to_terminal_error(qtbot, tmp_path):
     assert not results
     assert failures == [('duplicates', task, 'ReadProtectionUnavailable')]
     coordinator.shutdown()
+
+
+def test_external_reservation_excludes_scans_and_wrong_release(qtbot):
+    coordinator = FileScanCoordinator()
+    token = coordinator.reserve_external('apps')
+    assert coordinator.busy and coordinator.owner == 'apps'
+    assert not coordinator.cancel('apps', token)
+    assert not coordinator.release_external('other', token)
+    with pytest.raises(RuntimeError):
+        coordinator.start('large_files', lambda *args: None, None, PathPolicy)
+    assert coordinator.release_external('apps', token)
+    assert not coordinator.busy
+    task = coordinator.start('large_files', lambda *args: None, None, PathPolicy)
+    with pytest.raises(RuntimeError):
+        coordinator.reserve_external('apps')
+    assert not coordinator.release_external('apps', task)
+    qtbot.waitUntil(lambda: not coordinator.busy)
+    coordinator.shutdown()

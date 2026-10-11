@@ -57,3 +57,13 @@ Verified packaging milestone at code commit `49bedd3aa0e69b2ca8117f9abaf22e46a8a
 ## Responsive window and branded startup
 
 Verified branded preview at code commit `dff4cf0b64bb7b7f33737deae3cf5e9a7433a7da`: [CI run 38061617498](https://github.com/Jalen398/dekko-tools/actions/runs/38061617498) passed Windows (152 passed, 2 skips), Ubuntu (146 passed, 8 skips), and Ruff on both. [Build run 38061617496](https://github.com/Jalen398/dekko-tools/actions/runs/38061617496) passed Windows tests, icon-enabled PyInstaller packaging and offscreen executable startup. [Artifact 11673850930](https://github.com/Jalen398/dekko-tools/actions/runs/38061617496/artifacts/11673850930) contains the updated preview (265,967,696 bytes; expires October 24, 2026). Native Explorer icon-cache behavior, mixed-monitor scaling and clean-PC launch still require interactive validation. Subsequent documentation-only commits do not change tested code.
+
+## Storage Apps development (2026-10-11)
+
+Desktop inventory reads uninstall registrations (per-user and machine, both registry views), with installer-supplied EstimatedSize treated as an estimate. Current-user Store inventory uses the fixed Get-AppxPackage command with Main filter, a 30-second deadline and an 8 MiB output cap. Unknown package sizes remain unknown.
+
+Primary references: https://learn.microsoft.com/en-us/windows/win32/msi/uninstall-registry-key and https://learn.microsoft.com/en-us/powershell/module/appx/get-appxpackage .
+
+Historical usage is **not yet available** in this implementation. Matching/formatting contracts have fixture tests, but no native history provider is enabled; the UI explicitly shows Unknown. App-specific icons and direct MSI uninstall are deferred. Uninstall uses a confirmed handoff to Windows installed apps; it never executes registry command strings. The user must complete/cancel the external installer and then request verification. Absence from an incomplete inventory is not reported as removal. Observed freed space is currently unavailable.
+
+Native discovery, interactive Windows Settings handoff, controlled app removal, and clean-PC packaging checks remain pending. Do not describe these as passed from Linux fixture results.

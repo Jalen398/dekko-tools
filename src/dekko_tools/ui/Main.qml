@@ -100,7 +100,7 @@ ApplicationWindow {
                 }
                 Loader {
                     Layout.fillWidth: true
-                    sourceComponent: backend.suiteId !== "pc_tools" ? futureSuite : backend.moduleId === "dashboard" ? dashboard : backend.moduleId === "large_files" ? largeFilesPage : backend.moduleId === "duplicates" ? duplicatesPage : backend.moduleId === "network" ? networkPage : backend.moduleId === "settings" ? settingsPage : upcomingTool
+                    sourceComponent: backend.suiteId !== "pc_tools" ? futureSuite : backend.moduleId === "dashboard" ? dashboard : backend.moduleId === "large_files" ? largeFilesPage : backend.moduleId === "duplicates" ? duplicatesPage : backend.moduleId === "cleaner" ? cleanerPage : backend.moduleId === "network" ? networkPage : backend.moduleId === "settings" ? settingsPage : upcomingTool
                 }
                 Text { text: "DEKKO TOOLS  /  LIVE LOCAL READINGS  /  NO AUTOMATIC FILE CHANGES"; color: "#9bafc5"; font.pixelSize: 10; Layout.topMargin: 8; Layout.bottomMargin: 22; wrapMode: Text.Wrap; Layout.fillWidth: true }
             }
@@ -116,6 +116,10 @@ ApplicationWindow {
     Component {
         id: largeFilesPage
         LargeFiles { files: backend.fileTools; onShowActiveTool: backend.selectModule(backend.fileTools.activeScanOwner) }
+    }
+    Component {
+        id: cleanerPage
+        StorageCleaner { storage: backend.storageTools; apps: backend.appsTools }
     }
     component NetworkPanel: Panel {
         implicitHeight: 270

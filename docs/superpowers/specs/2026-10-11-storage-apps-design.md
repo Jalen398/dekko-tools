@@ -68,3 +68,4 @@ Store no app usage history or installed-app list in settings or logs. Keep inven
 Implement in stages: read-only inventory and sizes; best-effort usage; Qt Apps view; confirmed supported uninstall flow; Windows verification and preview. Keep GitHub as the source of truth and main stable. Do not claim uninstalling or historical usage works until its applicable tests and Windows checks pass.
 
 The existing folder scanner is already approved for implementation. This written Apps addition requires user review under the requested Superpowers workflow before its implementation plan is written.
+
