@@ -128,3 +128,5 @@ The next Storage Cleaner written design is in `docs/superpowers/specs/2026-10-10
 ## 2026-10-11: Storage Cleaner scope expanded
 
 The user requested scanning accessible drives broadly, largest-first folder totals, selecting folders for cleanup, and double-click browsing to exclude contents. The new written storage-explorer design supersedes the category-only proposal. It separates metadata inventory, snapshot-bound selection/review and a later recoverable mutation contract; parent selection never authorizes recursive directory deletion. Existing AppData protection for other tools remains intact. Written design is pending user review under the requested Superpowers architectural workflow; no storage explorer runtime or deletion feature is claimed.
+
+The user approved the drive-wide storage-explorer written design. A six-task implementation plan is now recorded in `docs/superpowers/plans/2026-10-11-storage-explorer.md`: discovery/policy, bounded folder tree, nested selection, Qt bridge, browsing/review UI, and Windows verification. Plan review and execution-method selection remain the next Superpowers gate; no runtime changes are claimed.

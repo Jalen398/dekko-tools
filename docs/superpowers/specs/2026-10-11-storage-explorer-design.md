@@ -1,6 +1,6 @@
 # Storage Cleaner: drive-wide storage explorer
 
-Status: written design for user review. Supersedes the October 10 category-only proposal. No new runtime feature or deletion is claimed by this document.
+Status: approved by the user October 11, 2026; implementation plan pending review. Supersedes the October 10 category-only proposal. No new runtime feature or deletion is claimed by this document.
 
 ## User goal and agreed direction
 
