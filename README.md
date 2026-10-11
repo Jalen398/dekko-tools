@@ -33,9 +33,19 @@ The defaults are a 1 MiB minimum and a 100 GiB read budget (whole GiB values fro
 
 Large Files now uses the application-owned file-scan coordinator, sharing admission with Duplicate Finder. Only the owning tool can cancel its scan, and another scan waits for terminal acknowledgement. Telemetry remains independent. No automatic scan, deletion, preferred-copy selection, or result persistence is added.
 
+## Storage Cleaner preview
+
+Open **PC Tools → Storage Cleaner**. **Files & Folders** offers **Discover drives** (ready fixed drives selected, removable drives opt-in) or **Choose folder**. Review the targets, then scan. Roots and folders sort largest first. Double-click a folder or press Enter to browse; check a folder, then uncheck any files/subfolders to keep. Space toggles the current eligible row. **Review selected files** shows the exact snapshot paths and integer byte sizes, updating when the selection changes.
+
+Folder cleanup is **preview only**: nothing is deleted or recycled. Parent selection covers only eligible observed files, never new or excluded contents. Skips and bounds produce partial totals labeled **at least**. Protected locations cannot be selected; links/cloud placeholders are skipped. Logical totals count hard-linked directory entries and do not predict freed space. The shared bounds are 100,000 nodes, one million inspected entries and 10,000 pending directories. Navigation and selection wait for the current projection; telemetry stays independent.
+
+**Apps** lists registered installed applications largest first, with search and estimated sizes (unknown sizes last). Details and confirmation distinguish version, installation scope, source and registration identity. **Uninstall…** opens a confirmation, then the Windows installed-apps page; choose the named installation there and complete or cancel its normal uninstaller. Return to Dekko and select **Installer finished / cancelled — verify**. Dekko rechecks the registration before reporting removal; closing the launcher alone is not success. File scans are blocked while that flow is active. Closing Dekko leaves a generic unfinished-flow marker for acknowledgement next time and never restarts uninstalling.
+
+**Last-opened dates currently show Unknown.** No validated native history provider is enabled. App-specific icons, direct MSI launching, and freed-space measurement remain deferred; the view uses a generic app icon. Portable apps and launcher-managed games may not appear. Nothing executes registry uninstall command strings or removes application directories directly.
+
 ## Not implemented yet
 
-Storage Cleaner and Defender integration have clearly labeled roadmap pages. Ping, packet-loss monitoring, persisted connection history, startup registration and editable scan exclusions remain pending. No deletion or security-scan actions are enabled. Messenger Sender and Minecraft are independent reserved workspaces. The existing Messenger Sender has not been rebuilt or imported.
+Defender integration remains a clearly labeled roadmap page. Ping, packet-loss monitoring, persisted connection history, startup registration and editable scan exclusions remain pending. No file deletion or security-scan actions are enabled; app removal uses the explicit Windows handoff described above. Messenger Sender and Minecraft are independent reserved workspaces. The existing Messenger Sender has not been rebuilt or imported.
 
 ## Run on Windows
 
@@ -70,13 +80,13 @@ The **Build Windows preview** GitHub Actions workflow runs on relevant pull-requ
 
 ### Download the latest Windows preview
 
-1. Sign in to GitHub and open the [verified preview artifact](https://github.com/Jalen398/dekko-tools/actions/runs/38061617496/artifacts/11673850930) (about 266 MB).
+1. Sign in to GitHub and open the [verified preview artifact](https://github.com/Jalen398/dekko-tools/actions/runs/38131941785/artifacts/11698664467) (about 266 MB).
 2. Download and **extract the entire ZIP** to a folder you control.
 3. Open `DekkoTools.exe` inside the extracted folder. Keep its `_internal` directory beside it; do not run the executable from inside the ZIP.
 
-This artifact was built from `dff4cf0b64bb7b7f33737deae3cf5e9a7433a7da` and expires on October 24, 2026. Source code and the rebuild workflow remain in this repository. The preview includes Dashboard, Network, Settings, Large Files and Duplicate Finder; roadmap pages identify unfinished modules. It is unsigned and has no installer. Do not disable Windows security protections to launch it.
+This artifact was built from `b71622d8b6ad01234be5dbfb740d7e24f831ca81` and expires on October 25, 2026. Source code and the rebuild workflow remain in this repository. The preview includes Dashboard, Network, Settings, Large Files, Duplicate Finder and the Storage Cleaner Files & Folders / Apps views; roadmap pages identify unfinished modules. It is unsigned and has no installer. Do not disable Windows security protections to launch it.
 
-Windows CI passed 152 tests (2 platform skips), built the bundle, and verified ten seconds of offscreen startup. This does not establish interactive or clean-machine compatibility. See the [remaining Windows checks](docs/windows-validation.md).
+Windows CI passed 202 tests (2 platform skips), built the bundle, and verified ten seconds of offscreen startup. This does not establish interactive or clean-machine compatibility. See the [remaining Windows checks](docs/windows-validation.md).
 
 ### Window size and startup
 
