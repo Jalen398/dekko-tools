@@ -1,0 +1,50 @@
+# Windows recycle contract investigation
+
+Status: BLOCKED at Task 1 of the approved recoverable-cleanup plan (October 11, 2026). Product cleanup remains disabled. This report is not a claim that safe recycling is impossible; the selected shell-and-handle approach has not established the stricter reviewed-identity contract.
+
+## Contract finding
+
+Microsoft documents that an open handle without FILE_SHARE_DELETE prevents subsequent opens requesting DELETE access; that access covers both deleting and renaming. With FILE_SHARE_DELETE, competing processes can acquire delete access and rename the file. The existing WindowsContentReader deliberately denies delete sharing to protect reads. Reusing that lock for a separate Shell operation does not supply a mutation contract.
+
+IFileOperation.DeleteItem accepts IShellItem, queues work, and does not accept the existing file handle or an expected volume/file ID. Its public contract does not promise atomic identity comparison against the scanner's recorded ID. PreDeleteItem runs before deletion, but its documented callback contract does not provide a lock handoff or atomic identity condition. A last-second path check leaves a gap after the check; an IShellItem alone is not documented proof that a reviewed identity stays targeted after replacement.
+
+This is the reason for blocking, even before recycle-only behavior is validated. No production adapter, service, worker or cleanup button was added. No permanent-delete fallback was introduced.
+
+## Executable experiment
+
+`tests/native/recycle_contract_probe.py` creates its own uniquely named disposable directory, registers fixture IDs and rejects unregistered/replaced/reparse targets. It accepts no external target directory. On Windows it holds a FILE_READ_ATTRIBUTES handle and, while that handle is still held:
+
+1. Attempts a second open for DELETE access (without deleting or setting any disposition).
+2. Starts a separate process that attempts to rename the fixture and create a replacement at the original name.
+3. Captures errors, whether the replacement has a different file ID, and whether the original payload survived.
+
+The two share modes are READ|WRITE and READ|WRITE|DELETE. The expected first result is sharing violation 32 for both operations; the expected second result is successful opens/rename with a distinct replacement. The probe never calls IFileOperation or any recycling/deletion API. Temporary-directory teardown removes only generated fixtures. Its containment checks are a test-harness guard, not a race-proof production mutation boundary.
+
+Run on Windows:
+
+```
+python -m pytest tests/native/test_recycle_contract.py -v
+python tests/native/recycle_contract_probe.py
+```
+
+The JSON capability report always says supported=false. Passing primitive tests demonstrate the lock trade-off only. They do not establish shell recycling behavior or restore support.
+
+## Evidence and unperformed gates
+
+Local Linux baseline: 194 passed, 10 skipped. New harness checks: 5 passed, 1 Windows-specific skip. The native primitive test will run in the existing Windows CI matrix; exact remote results are recorded after completion.
+
+Not exercised: shell recycling/restoration; full/disabled/unavailable Bin; shell settings changing during operation; actual root/ancestor replacement during shell mutation; drive disconnect; unsupported volumes; locked-file recycling; hard-link recycling; long-path/alias shell handling; cancellation callbacks; packaged interactive cleanup. These remain unproven release gates, not implicit passes. Native mutation experiments after the primitive are intentionally not implemented because the required documented contract was not established first.
+
+## Next design decision
+
+The approved design excludes staging, so introducing it here would silently change restore behavior. One possible revised approach acquires the exact file through a handle and moves it into app-managed recovery storage with an original-path journal and an explicit Restore action. That needs its own durable recovery design and Windows proof; it cannot be called ordinary Recycle Bin restoration. It also does not free physical disk space until a separately confirmed permanent purge, which is outside the current approved scope.
+
+Another option is to expose a Windows-managed cleanup handoff while retaining the explorer as a preview. That can be implemented without claiming the app enforces an exact-reviewed-list mutation contract, but Windows then owns the final selection and confirmation. Neither alternative has been substituted for the approved design.
+
+## Authoritative references
+
+- CreateFileW sharing and DELETE access: https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew
+- IFileOperation.DeleteItem signature and queue semantics: https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ifileoperation-deleteitem
+- PreDeleteItem timing and cancellation: https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ifileoperationprogresssink-predeleteitem
+- Explicit recycle flag: https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ifileoperation-setoperationflags
+- Actual per-item outcome, including recycled destination: https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ifileoperationprogresssink-postdeleteitem
