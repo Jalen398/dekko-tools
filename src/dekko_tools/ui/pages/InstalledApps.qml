@@ -72,8 +72,10 @@ ColumnLayout {
             Copy { text: apps.selectedDetails.name || "Select an app to inspect"; color: "#edf5ff"; font.pixelSize: 17 }
             Copy { text: (apps.selectedDetails.publisher || "") + "  " + (apps.selectedDetails.scope || "") }
             Copy { text: apps.selectedDetails.exactBytesText ? "Size: " + apps.selectedDetails.exactBytesText + " bytes (estimate when known)" : "" }
+            Copy { text: "Version: " + (apps.selectedDetails.version || "Unknown") + " · " + (apps.selectedDetails.source || ""); visible: !!apps.selectedDetails.appId }
+            Copy { text: "Installation: " + (apps.selectedDetails.nativeIdentity || "Unknown"); visible: !!apps.selectedDetails.appId }
             Copy { text: apps.selectedDetails.usageDetails || "" }
-            ActionButton { text: "Uninstall via Windows…"; enabled: !!apps.selectedDetails.actionAvailable && !apps.busy && !apps.uninstallActive; onClicked: apps.requestUninstall() }
+            ActionButton { text: "Uninstall…"; enabled: !!apps.selectedDetails.actionAvailable && !apps.busy && !apps.uninstallActive; onClicked: apps.requestUninstall() }
         }
     }
     Rectangle {
@@ -83,9 +85,11 @@ ColumnLayout {
         ColumnLayout {
             id: confirmation; anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right; anchors.margins: 14
             Copy { text: "Confirm: " + (apps.confirmationDetails.name || ""); color: "#edf5ff"; font.pixelSize: 16 }
+            Copy { text: "Version: " + (apps.confirmationDetails.version || "Unknown") + " · " + (apps.confirmationDetails.scope || "") + " · " + (apps.confirmationDetails.source || "") }
+            Copy { text: "Installation: " + (apps.confirmationDetails.nativeIdentity || "Unknown") }
             Copy { text: apps.confirmationDetails.message || "" }
             Flow { Layout.fillWidth: true; spacing: 10
-                ActionButton { text: "Open Windows installed apps"; enabled: !apps.busy; onClicked: apps.confirmUninstall(apps.confirmationDetails.token) }
+                ActionButton { text: "Open Windows apps"; enabled: !apps.busy; onClicked: apps.confirmUninstall(apps.confirmationDetails.token) }
                 ActionButton { text: "Cancel"; enabled: !apps.busy; onClicked: apps.cancelConfirmation() }
             }
         }

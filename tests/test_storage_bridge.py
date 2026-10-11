@@ -28,3 +28,51 @@ def test_scan_browse_and_exclude(qtbot, tmp_path):
         assert bridge.selectedCount == 1
     finally:
         bridge.shutdown()
+
+
+def test_large_projection_keeps_event_loop_alive(qtbot):
+    from pathlib import Path
+    from PySide6.QtCore import QTimer
+    from dekko_tools.services.storage_models import StorageNode, StorageProgress, StorageSnapshot
+    from dekko_tools.core.storage_selection import StorageSelection
+    root = StorageNode('r', None, Path('/r'), 'directory', (1, 1), 99999, 0, True, '', True, 99999)
+    leaves = tuple(StorageNode(str(i), 'r', Path('/r') / str(i), 'file', (1, i + 2), 1, 0, True, '', True, 1)
+                   for i in range(99999))
+    snapshot = StorageSnapshot('g', ('r',), (root, *leaves),
+                               (('r', tuple(n.id for n in leaves)), *((n.id, ()) for n in leaves)),
+                               StorageProgress('t'), 'COMPLETE')
+    bridge = StorageBridge()
+    timer = QTimer()
+    beats = []
+    timer.setInterval(1)
+    timer.timeout.connect(lambda: beats.append(1))
+    try:
+        bridge._selection = StorageSelection(snapshot)
+        timer.start()
+        bridge.setChecked('r', True)
+        qtbot.waitUntil(lambda: not bridge.projectionBusy, timeout=10000)
+        assert bridge.selectedCount == 99999
+        assert len(beats) > 0
+    finally:
+        timer.stop()
+        bridge.shutdown()
+
+
+def test_exact_review_updates_after_selection_change(qtbot, tmp_path):
+    (tmp_path / 'a').write_text('a')
+    bridge = StorageBridge(policy_factory=lambda: StoragePolicy())
+    try:
+        bridge.setFolderRoot(QUrl.fromLocalFile(str(tmp_path)))
+        bridge.startScan()
+        qtbot.waitUntil(lambda: not bridge.busy and not bridge.projectionBusy)
+        root = bridge.model.rows[0]['nodeId']
+        bridge.setChecked(root, True)
+        qtbot.waitUntil(lambda: not bridge.projectionBusy)
+        bridge.showReview()
+        qtbot.waitUntil(lambda: not bridge.projectionBusy)
+        assert bridge.reviewModel.rowCount() == 1
+        bridge.setChecked(root, False)
+        qtbot.waitUntil(lambda: not bridge.projectionBusy)
+        assert bridge.selectedCount == 0 and bridge.reviewModel.rowCount() == 0
+    finally:
+        bridge.shutdown()

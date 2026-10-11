@@ -49,3 +49,65 @@ def test_hardlinks_count_logical_entries(tmp_path):
     (tmp_path / 'a').write_bytes(b'abc')
     os.link(tmp_path / 'a', tmp_path / 'b')
     assert scan(tmp_path).nodes[0].logical_bytes == 6
+
+
+def test_overlapping_roots_and_global_bound(tmp_path):
+    (tmp_path / 'sub').mkdir()
+    (tmp_path / 'sub' / 'a').write_text('abc')
+    r = scan_storage('id', StorageQuery((tmp_path, tmp_path / 'sub')), StoragePolicy(), Event(), lambda e: True)
+    assert len(r.roots) == 1 and r.nodes[0].logical_bytes == 3
+    r = scan(tmp_path, max_inspected=1)
+    assert r.outcome == 'PARTIAL' and r.progress.inspected == 1
+    assert not r.nodes[0].complete
+
+
+def test_protected_files_visible_but_not_eligible(tmp_path):
+    secret = tmp_path / 'protected'
+    secret.mkdir()
+    (secret / 'a').write_text('abc')
+    r = scan_storage('id', StorageQuery((tmp_path,)), StoragePolicy(protected=(secret,)), Event(), lambda e: True)
+    leaf = next(n for n in r.nodes if n.path.name == 'a')
+    assert leaf.logical_bytes == 3 and not leaf.eligible
+
+
+def test_symlink_is_skipped_and_coverage_partial(tmp_path):
+    import pytest
+    target = tmp_path / 'target'
+    target.write_text('abc')
+    try:
+        (tmp_path / 'link').symlink_to(target)
+    except OSError:
+        pytest.skip('Links unavailable')
+    r = scan(tmp_path)
+    assert r.outcome == 'PARTIAL' and not r.nodes[0].complete
+    assert all(n.path.name != 'link' for n in r.nodes)
+
+
+def test_replaced_directory_is_not_enumerated(tmp_path):
+    import os
+    from unittest.mock import patch
+    (tmp_path / 'folder').mkdir()
+    (tmp_path / 'folder' / 'before').write_text('old')
+    real_scandir = os.scandir
+    def replace_after_root(path):
+        result = real_scandir(path)
+        if path == tmp_path / 'folder':
+            path.rename(tmp_path / 'original')
+            path.mkdir()
+            (path / 'after').write_text('new')
+        return result
+    with patch('dekko_tools.services.storage_inventory.os.scandir', replace_after_root):
+        r = scan(tmp_path)
+    assert not r.nodes[0].complete
+    assert not any(n.path.name == 'after' for n in r.nodes)
+
+
+def test_roots_are_largest_first(tmp_path):
+    small, large = tmp_path / 'small', tmp_path / 'large'
+    small.mkdir()
+    large.mkdir()
+    (small / 'a').write_text('x')
+    (large / 'b').write_text('x' * 100)
+    r = scan_storage('id', StorageQuery((small, large)), StoragePolicy(), Event(), lambda e: True)
+    nodes = {n.id: n for n in r.nodes}
+    assert [nodes[i].path for i in r.roots] == [large, small]

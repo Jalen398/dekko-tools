@@ -6,6 +6,7 @@ from threading import Lock
 from uuid import uuid4
 
 from .windows_apps import resolve_app
+from .app_models import AppRecord
 
 
 @dataclass(frozen=True)
@@ -14,6 +15,7 @@ class UninstallIntent:
     registration_fingerprint: str
     action_kind: str
     confirmation_token: str
+    app: AppRecord
 
 
 @dataclass(frozen=True)
@@ -52,7 +54,7 @@ class UninstallService:
             if revision != self._revision:
                 raise ValueError('Operation cancelled')
             self._pending = UninstallIntent(app.app_id, app.registration_fingerprint,
-                                            app.action_kind, token_urlsafe(32))
+                                            app.action_kind, token_urlsafe(32), app)
             return self._pending
 
     def cancel(self):

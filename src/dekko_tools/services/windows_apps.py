@@ -14,7 +14,7 @@ from .app_models import AppInventory, AppRecord
 
 KEY = r'Software\Microsoft\Windows\CurrentVersion\Uninstall'
 STORE_SCRIPT = """$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.UTF8Encoding]::new();
-@(Get-AppxPackage -PackageTypeFilter Main | Select-Object PackageFullName,Name,Publisher,NonRemovable,IsFramework,IsResourcePackage) | ConvertTo-Json -Compress"""
+@(Get-AppxPackage -PackageTypeFilter Main | Select-Object PackageFullName,Name,@{Name='Version';Expression={$_.Version.ToString()}},Publisher,NonRemovable,IsFramework,IsResourcePackage) | ConvertTo-Json -Compress"""
 
 
 def system_directory():
@@ -94,6 +94,7 @@ class WindowsAppsAdapter:
                     raise ValueError('Invalid package data')
                 yield {'identity': item.get('PackageFullName'), 'scope': 'user',
                        'name': item.get('Name'), 'publisher': item.get('Publisher', ''),
+                       'version': str(item.get('Version', '')),
                        'protected': any(item.get(k, True) is not False
                                         for k in ('NonRemovable', 'IsFramework', 'IsResourcePackage'))}
             return
@@ -141,7 +142,7 @@ def _record(source, item):
     fingerprint = hashlib.sha256(json.dumps(item, sort_keys=True, ensure_ascii=True).encode()).hexdigest()
     return AppRecord(app_id, name, str(item.get('publisher') or ''), scope, source, size,
                      item.get('icon') if isinstance(item.get('icon'), str) else None,
-                     (), protected, fingerprint, action)
+                     (), protected, fingerprint, action, str(item.get('version') or ''), identity)
 
 
 def discover_apps(cancel: Event, *, adapter=None, max_records=20_000) -> AppInventory:

@@ -271,10 +271,11 @@ class StorageBridge(QObject):
         if self._selection is None:
             return
         directory = self._directory
+        review = self._review_visible
         def change(cancel):
             self._selection.set_checked(node_id, checked)
-            return self._view(directory, node_id)
-        self._submit('view', change)
+            return self._view(directory, node_id, review=review)
+        self._submit('review' if review else 'view', change)
 
     @Slot()
     def showReview(self):

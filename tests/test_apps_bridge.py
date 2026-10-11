@@ -66,3 +66,26 @@ def test_restart_marker_blocks_scans_until_acknowledged(qtbot, tmp_path):
     finally:
         bridge.shutdown()
         coordinator.shutdown()
+
+
+def test_confirmation_uses_distinguishing_fresh_installation_metadata(qtbot, tmp_path):
+    from dataclasses import replace
+    first = replace(APP, native_identity='registration-v1', version='1.0')
+    refreshed = replace(first, version='2.0', registration_fingerprint='version2')
+    adapter = Adapter()
+    adapter.app = refreshed
+    bridge = AppsBridge(discovery=lambda c: AppInventory('g', (first,), True, ()),
+                        uninstaller=UninstallService(adapter), marker_path=tmp_path / 'marker')
+    try:
+        bridge.refresh()
+        qtbot.waitUntil(lambda: not bridge.busy)
+        bridge.selectApp('id')
+        bridge.requestUninstall()
+        qtbot.waitUntil(lambda: not bridge.busy)
+        assert bridge.selectedDetails['version'] == '1.0'
+        assert bridge.confirmationDetails['version'] == '2.0'
+        assert bridge.confirmationDetails['nativeIdentity'] == 'registration-v1'
+        assert bridge.confirmationDetails['source'] == 'desktop:user:64'
+        assert bridge.confirmationDetails['scope'] == 'user'
+    finally:
+        bridge.shutdown()

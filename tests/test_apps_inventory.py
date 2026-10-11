@@ -100,3 +100,9 @@ def test_native_windows_sources():
     assert result.generation
     assert len(result.apps) <= 20_000
     assert all(a.source in adapter.sources() for a in result.apps)
+
+
+def test_version_and_native_identity_are_retained_for_confirmation():
+    result = discover_apps(Event(), adapter=Adapter({'desktop:user:64': [
+        entry('v1', version='1.0'), entry('v2', version='2.0')]}))
+    assert {(app.native_identity, app.version) for app in result.apps} == {('v1', '1.0'), ('v2', '2.0')}

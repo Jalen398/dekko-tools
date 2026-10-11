@@ -15,6 +15,8 @@ class AppRecord:
     protected: bool
     registration_fingerprint: str
     action_kind: str
+    version: str = ''
+    native_identity: str = ''
 
 
 @dataclass(frozen=True)

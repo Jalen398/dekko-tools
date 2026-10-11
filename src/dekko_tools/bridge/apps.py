@@ -105,7 +105,8 @@ class AppsBridge(QObject):
             for app, usage in zip(inventory.apps, usages):
                 row, detail = format_usage(usage, datetime.now(timezone.utc))
                 rows.append({'appId': app.app_id, 'name': app.name, 'publisher': app.publisher,
-                             'scope': app.scope, 'source': app.source,
+                             'scope': app.scope, 'source': app.source, 'version': app.version,
+                             'nativeIdentity': app.native_identity,
                              'sizeText': size_text(app.estimated_bytes) + (' (estimated)' if app.estimated_bytes is not None else ''),
                              'exactBytesText': str(app.estimated_bytes) if app.estimated_bytes is not None else 'Unknown',
                              'sizeKnown': app.estimated_bytes is not None, 'lastOpenedText': row,
@@ -213,7 +214,9 @@ class AppsBridge(QObject):
                 self._apply_rows()
         elif kind == 'prepare':
             self._intent = result
-            self._confirmation = {'token': result.confirmation_token, 'name': self.selectedDetails.get('name', ''),
+            self._confirmation = {'token': result.confirmation_token, 'name': result.app.name,
+                                  'version': result.app.version, 'nativeIdentity': result.app.native_identity,
+                                  'scope': result.app.scope, 'source': result.app.source,
                                   'message': 'Open Windows installed apps, then choose this app to uninstall. Its uninstaller may remove saved data. Finish or cancel it before returning here.'}
         elif kind == 'launch':
             self._notice = 'Windows installed apps opened. Choose the selected app. Return here after its uninstaller finishes or is cancelled.'

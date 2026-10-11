@@ -128,6 +128,11 @@ def scan_storage(task_id, query, policy, cancel, emit, *, max_nodes=100_000,
             incomplete(identifier)
         for identifier, _ in pending:
             incomplete(identifier)
+    def order(identifier):
+        node = nodes[identifier]
+        return (node.logical_bytes is None, -(node.logical_bytes or 0),
+                node.path.name.casefold(), node.path.name, identifier)
+
     for identifier in reversed(nodes):
         node = nodes[identifier]
         if node.kind == 'directory' and node.identity is not None:
@@ -135,9 +140,8 @@ def scan_storage(task_id, query, policy, cancel, emit, *, max_nodes=100_000,
             nodes[identifier] = replace(node, logical_bytes=sum(v.logical_bytes or 0 for v in values),
                                         file_count=sum(v.file_count for v in values),
                                         complete=node.complete and all(v.complete for v in values))
-        children[identifier].sort(key=lambda i: (nodes[i].logical_bytes is None,
-                                    -(nodes[i].logical_bytes or 0), nodes[i].path.name.casefold(),
-                                    nodes[i].path.name, i))
+        children[identifier].sort(key=order)
+    roots.sort(key=order)
     outcome = 'CANCELLED' if cancel.is_set() else 'PARTIAL' if limit or skipped else 'COMPLETE'
     return StorageSnapshot(generation, tuple(roots), tuple(nodes.values()),
                            tuple((i, tuple(c)) for i, c in children.items()), progress(), outcome)

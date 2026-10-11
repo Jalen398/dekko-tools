@@ -3,7 +3,7 @@ from threading import Event
 
 from .app_usage import UsageEvidence
 
-CAPABILITY_NOTICE = 'Historical app usage is unavailable: no validated history provider is enabled.'
+CAPABILITY_NOTICE = 'Last-opened dates are not available in this preview.'
 
 
 def collect_usage(cancel: Event, *, adapter=None) -> tuple[UsageEvidence, ...]:
