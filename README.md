@@ -86,7 +86,7 @@ The window starts within the available desktop with room for its native frame. C
 
 - [Architecture and staged plan](docs/architecture.md)
 - [Current development record](docs/progress.md)
-- [Proposed Storage Cleaner scan-and-preview design](docs/superpowers/specs/2026-10-10-storage-cleaner-design.md)
+- [Proposed drive-wide Storage Cleaner design](docs/superpowers/specs/2026-10-11-storage-explorer-design.md)
 - [Windows validation checklist](docs/windows-validation.md)
 - [Editable Figma dashboard](https://www.figma.com/design/flOR3IUImnB9uQyMWTslIl?node-id=2-43)
 

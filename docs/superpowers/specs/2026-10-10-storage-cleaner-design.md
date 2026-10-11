@@ -1,6 +1,6 @@
 # Storage Cleaner: next implementation stage
 
-Status: proposed design for review; scanner and cleanup actions are not implemented.
+Status: superseded by [the drive-wide storage explorer design](2026-10-11-storage-explorer-design.md) after the user expanded the requested scope. Retained as historical context; scanner and cleanup actions are not implemented.
 
 ## Outcome
 
