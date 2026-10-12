@@ -57,13 +57,13 @@ class RecoveryService:
     def prepare_entries(self, action, entry_ids, revision):
         self.invalidate()
         self._available()
-        if action != 'restore' or not entry_ids or len(set(entry_ids)) != len(entry_ids):
+        if action not in {'restore', 'purge'} or not entry_ids or len(set(entry_ids)) != len(entry_ids):
             raise ValueError('Invalid recovery selection')
         entries = {e.entry_id: e for e in self.journal.entries()}
         selected = []
         for key in entry_ids:
             entry = entries.get(key)
-            if entry is None or entry.state != 'stored':
+            if entry is None or entry.state != 'stored' or (action == 'purge' and not entry.acknowledged):
                 raise ValueError('Entry is unavailable')
             with self.adapter.hold_stored(entry):
                 selected.append(entry)
@@ -97,9 +97,14 @@ class RecoveryService:
                             raise ValueError('File changed since confirmation')
                     pending = self.journal.begin(entry, intent.action)
                     guard.entry = pending
-                    outcome = guard.move_to_recovery() if intent.action == 'move' else guard.restore()
-                    self.journal.finish(entry.entry_id, pending.revision,
-                                        'stored' if intent.action == 'move' else 'restored', guard.entry.stamp)
+                    outcome = getattr(guard, {'move': 'move_to_recovery', 'restore': 'restore', 'purge': 'purge'}[intent.action])()
+                    final_stamp = guard.entry.stamp
+                if intent.action == 'purge':
+                    if self.adapter.observe(entry)[1] is not False:
+                        raise ValueError('Deletion completion is uncertain')
+                    outcome = RecoveryOutcome(entry.entry_id, 'deleted', '', entry.stamp.size)
+                self.journal.finish(entry.entry_id, pending.revision,
+                                    {'move': 'stored', 'restore': 'restored', 'purge': 'deleted'}[intent.action], final_stamp)
                 outcomes.append(outcome)
                 completed_bytes += outcome.logical_bytes
             except (OSError, ValueError, RuntimeError, sqlite3.Error) as error:

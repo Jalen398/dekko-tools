@@ -63,3 +63,33 @@ def test_replaced_payload_is_not_purged(setup):
         with adapter.hold_stored(entry) as guard:
             guard.purge()
     assert path.read_bytes() == b'new occupant'
+
+
+def test_service_move_acknowledge_purge_roundtrip(setup):
+    from threading import Event
+    from dekko_tools.services.recovery_journal import RecoveryJournal
+    from dekko_tools.services.recovery_service import RecoveryService
+    from dekko_tools.services.storage_models import StorageSnapshot, StorageReview, StorageProgress
+    adapter, candidate, file = setup
+    journal = RecoveryJournal(adapter.root)
+    service = RecoveryService(adapter, journal)
+    node = candidate.node
+    snapshot = StorageSnapshot('g', (node.id,), (node,), (), StorageProgress('s'), 'COMPLETE')
+    review = StorageReview('g', (node.id,), node.logical_bytes, 0, 0)
+    try:
+        result = service.execute(service.prepare_move(snapshot, review, 1), Event(), lambda p: None)
+        assert result[0].status == 'moved'
+        entry = journal.entries()[0]
+        journal.acknowledge(entry.entry_id, entry.revision)
+        intent = service.prepare_entries('purge', (entry.entry_id,), 2)
+        result = service.execute(intent, Event(), lambda p: None)
+        assert result[0].status == 'deleted'
+        assert journal.entries()[0].state == 'deleted'
+        assert not file.exists() and not (adapter.root.path / entry.payload_name).exists()
+    finally:
+        journal.close()
+
+
+def test_packaged_fixture_entrypoint():
+    from dekko_tools.recovery_fixture_check import run_fixture_check
+    assert run_fixture_check() == 0

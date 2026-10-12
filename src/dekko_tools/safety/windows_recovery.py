@@ -139,6 +139,7 @@ class WindowsRecoveryAdapter:
     def __init__(self, root, policy_factory):
         self.root, self.policy_factory = root, policy_factory
         self.api = NativeRecoveryApi()
+        self.validate_root = None
 
     def _directories(self, path, stack):
         path = PathPolicy(windows=True).normalize(path)
@@ -160,6 +161,8 @@ class WindowsRecoveryAdapter:
         _, volume, file_id, h = records[-1]
         if (volume, file_id) != (self.root.volume_id, self.root.file_id) or not self.api.supported(self.root.path):
             raise ValueError('Recovery root changed or unsupported')
+        if self.validate_root:
+            self.validate_root()
         return h
 
     def observe(self, entry):

@@ -8,6 +8,7 @@ ColumnLayout {
     id: page
     required property var storage
     required property var apps
+    required property var recovery
     spacing: 14
     component Copy: Text {
         Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.PlainText
@@ -17,12 +18,15 @@ ColumnLayout {
         Layout.fillWidth: true; spacing: 10
         ActionButton { text: "Files & Folders"; primary: storage.viewId === "files"; onClicked: storage.setView("files") }
         ActionButton { text: "Apps"; primary: storage.viewId === "apps"; onClicked: storage.setView("apps") }
+        ActionButton { text: "Recovery"; primary: storage.viewId === "recovery"; onClicked: storage.setView("recovery") }
     }
+    RecoveryConfirmation { Layout.fillWidth: true; recovery: page.recovery }
+    Recovery { Layout.fillWidth: true; visible: storage.viewId === "recovery"; recovery: page.recovery }
     InstalledApps { Layout.fillWidth: true; visible: storage.viewId === "apps"; apps: page.apps }
     ColumnLayout {
         Layout.fillWidth: true; visible: storage.viewId === "files"; spacing: 14
         FolderDialog { id: picker; title: "Choose storage to inspect"; onAccepted: storage.setFolderRoot(selectedFolder) }
-        Copy { text: "Preview only — cleanup is not enabled yet."; color: "#e9c88c" }
+        Copy { text: "Review exact files before moving them to Recovery. Moving files alone does not free space."; color: "#e9c88c" }
         Flow {
             Layout.fillWidth: true; spacing: 10
             ActionButton { text: "Discover drives"; enabled: !storage.busy && !storage.projectionBusy; onClicked: storage.refreshDrives() }
@@ -109,6 +113,7 @@ ColumnLayout {
         Copy { text: storage.selectedDetails.protectionReason || ""; color: "#e9c88c" }
         Flow {
             Layout.fillWidth: true; spacing: 10
+            ActionButton { text: "Prepare move to Recovery"; enabled: recovery.canMove; onClicked: recovery.prepareMove() }
             ActionButton { text: "Review selected files"; enabled: !storage.busy && !storage.projectionBusy && storage.selectedCount > 0; onClicked: storage.showReview() }
             ActionButton { text: "Open folder"; enabled: !!storage.selectedDetails.nodeId && !storage.busy && !storage.projectionBusy; onClicked: storage.openSelectedFolder() }
         }

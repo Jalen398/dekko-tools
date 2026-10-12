@@ -38,3 +38,18 @@ def test_worker_sanitizes_errors_and_still_shuts_down(qtbot):
     qtbot.waitUntil(lambda: bool(failures))
     worker.shutdown()
     assert '/private' not in failures[0]
+
+
+def test_terminal_delivery_allows_immediate_next_operation(qtbot):
+    worker = RecoveryWorker(object())
+    seen = []
+    def finished(task, result):
+        seen.append(result)
+        if len(seen) < 20:
+            worker.submit(lambda *args: len(seen))
+    worker.finished.connect(finished)
+    try:
+        worker.submit(lambda *args: 0)
+        qtbot.waitUntil(lambda: len(seen) == 20)
+    finally:
+        worker.shutdown()

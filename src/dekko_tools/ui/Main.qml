@@ -6,6 +6,8 @@ import "pages"
 
 ApplicationWindow {
     id: window
+    onClosing: function(close) { close.accepted = backend.requestClose(); }
+    Connections { target: backend; function onCloseReady() { window.close(); } }
     width: Math.min(1400, Math.max(1, Screen.desktopAvailableWidth - 48))
     height: Math.min(900, Math.max(1, Screen.desktopAvailableHeight - 64))
     minimumWidth: Math.min(640, Math.max(1, Screen.desktopAvailableWidth - 48))
@@ -119,7 +121,7 @@ ApplicationWindow {
     }
     Component {
         id: cleanerPage
-        StorageCleaner { storage: backend.storageTools; apps: backend.appsTools }
+        StorageCleaner { storage: backend.storageTools; apps: backend.appsTools; recovery: backend.recoveryTools }
     }
     component NetworkPanel: Panel {
         implicitHeight: 270

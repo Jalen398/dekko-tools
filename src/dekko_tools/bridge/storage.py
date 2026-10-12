@@ -46,7 +46,7 @@ class StorageBridge(QObject):
         self._folder = None
         self._view_id = 'files'
         self._state = 'READY'
-        self._notice = 'Preview only — cleanup is not enabled yet.'
+        self._notice = 'Use Recovery to enable reviewed file moves. Moving files does not free space.'
         self._summary = 'Choose a folder or discover local drives.'
         self._details = {}
         self._breadcrumbs = []
@@ -63,7 +63,7 @@ class StorageBridge(QObject):
 
     @Slot(str)
     def setView(self, view):
-        if view in ('files', 'apps'):
+        if view in ('files', 'apps', 'recovery'):
             self._view_id = view
             self.changed.emit()
 
@@ -232,7 +232,7 @@ class StorageBridge(QObject):
         self._scan = None
         self._state = snapshot.outcome
         self._summary = f'{len(snapshot.nodes):,} entries • {snapshot.progress.skipped:,} skipped • {snapshot.progress.elapsed_seconds:.1f}s'
-        self._notice = 'Preview only — cleanup is not enabled yet.'
+        self._notice = 'Use Recovery to enable reviewed file moves. Moving files does not free space.'
         if snapshot.progress.limit_reason:
             self._notice += ' ' + snapshot.progress.limit_reason
         if snapshot.progress.skip_counts:

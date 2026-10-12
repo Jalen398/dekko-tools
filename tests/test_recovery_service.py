@@ -157,3 +157,14 @@ def test_interrupted_purge_missing_payload_is_uncertain(setup):
     adapter.presence = (False, False)
     assert service.reconcile()[0].state == 'uncertain'
     assert not adapter.calls
+
+
+def test_purge_requires_prior_result_acknowledgment(setup):
+    service, adapter, journal, snapshot, review = setup
+    service.execute(service.prepare_move(snapshot, review, 1), Event(), lambda p: None)
+    entry = journal.entries()[0]
+    with pytest.raises(ValueError):
+        service.prepare_entries('purge', (entry.entry_id,), 2)
+    journal.acknowledge(entry.entry_id, entry.revision)
+    intent = service.prepare_entries('purge', (entry.entry_id,), 3)
+    assert intent.action == 'purge'
