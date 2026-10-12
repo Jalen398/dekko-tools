@@ -151,6 +151,27 @@ class WindowsRecoveryAdapter:
             raise ValueError('Recovery root changed or unsupported')
         return h
 
+    def observe(self, entry):
+        """True=exact identity/stamp, False=absent, None=changed/unknown."""
+        if entry.root != self.root:
+            raise ValueError('Recovery registration changed')
+        with ExitStack() as stack:
+            self._root_guard(stack)
+            def inspect(path, original=False):
+                try:
+                    with ExitStack() as parents:
+                        records = self._directories(path.parent, parents)
+                        if original and tuple((p, v, i) for p, v, i, _ in records) != entry.ancestors:
+                            return None
+                        try:
+                            with self.api.opened(path) as handle:
+                                return True if self.api.stamp(handle) == entry.stamp else None
+                        except FileNotFoundError:
+                            return False
+                except (OSError, ValueError):
+                    return None
+            return inspect(entry.original, True), inspect(self.root.path / entry.payload_name)
+
     @contextmanager
     def hold_original(self, candidate):
         node = candidate.node

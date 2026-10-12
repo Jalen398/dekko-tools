@@ -19,7 +19,9 @@ class FileStamp:
     links: int
 
     def __post_init__(self):
-        if (not self.volume_id or self.file_id <= 0 or self.size < 0 or self.links < 1
+        if (type(self.volume_id) is not str or not self.volume_id
+                or any(type(v) is not int for v in (self.file_id, self.size, self.modified_ns, self.created_ns, self.links))
+                or self.file_id <= 0 or self.size < 0 or self.links < 1
                 or self.modified_ns < 0 or self.created_ns < 0):
             raise ValueError('Invalid file stamp')
 
@@ -31,7 +33,8 @@ class RecoveryRoot:
     file_id: int
 
     def __post_init__(self):
-        if not self.path.is_absolute() or not self.volume_id or self.file_id <= 0:
+        if (not self.path.is_absolute() or type(self.volume_id) is not str or not self.volume_id
+                or type(self.file_id) is not int or self.file_id <= 0):
             raise ValueError('Invalid recovery root')
 
 
@@ -55,7 +58,8 @@ class RecoveryEntry:
     acknowledged: bool = False
 
     def __post_init__(self):
-        if (UUID(self.entry_id).hex != self.entry_id or self.payload_name != self.entry_id + '.payload'
+        if (type(self.revision) is not int or type(self.acknowledged) is not bool or not self.ancestors
+                or UUID(self.entry_id).hex != self.entry_id or self.payload_name != self.entry_id + '.payload'
                 or not self.original.is_absolute() or self.state not in STATES or self.revision < 0):
             raise ValueError('Invalid recovery entry')
 

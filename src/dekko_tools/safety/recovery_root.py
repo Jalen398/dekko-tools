@@ -79,6 +79,7 @@ class SecurityApi:
         try:
             self.api._check(convert(descriptor, 1, 5, c.byref(out), None))
             text = out.value
+            self.last_descriptor = text
             prefix = text.split('(', 1)[0]
             aces = re.findall(r'\(([^()]*)\)', text)
             expected = {f'A;OICI;FA;;;{self.sid}', 'A;OICI;FA;;;SY'}

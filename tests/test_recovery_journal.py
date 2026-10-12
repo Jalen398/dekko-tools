@@ -114,3 +114,18 @@ def test_database_index_must_match_serialized_record(tmp_path):
     with pytest.raises(ValueError):
         journal.entries()
     journal.close()
+
+
+def test_invalid_scalar_types_rejected_on_read(tmp_path):
+    import json
+    from dekko_tools.services.recovery_journal import encode, decode
+    entry = entry_at(tmp_path)
+    data = json.loads(encode(entry))
+    for field, value in [('file_id', True), ('size', 1.5), ('volume_id', 1)]:
+        broken = json.loads(encode(entry))
+        broken['stamp'][field] = value
+        with pytest.raises(ValueError):
+            decode(json.dumps(broken))
+    data['ancestors'] = []
+    with pytest.raises(ValueError):
+        decode(json.dumps(data))

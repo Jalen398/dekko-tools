@@ -42,3 +42,14 @@ except RuntimeError:
         result = subprocess.run([sys.executable, '-c', code, str(root.path), root.volume_id, str(root.file_id)],
                                 timeout=15, capture_output=True)
     assert result.returncode == 0, result.stderr
+
+
+def test_explicit_private_permissions_diagnostic(tmp_path):
+    from dekko_tools.safety.recovery_root import SecurityApi
+    security = SecurityApi()
+    path = tmp_path / 'descriptor-fixture'
+    security.create_directory(path)
+    try:
+        security.verify(path)
+    except ValueError:
+        pytest.fail(security.last_descriptor)

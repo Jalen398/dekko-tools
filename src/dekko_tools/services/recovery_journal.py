@@ -7,6 +7,7 @@ import sqlite3
 from .recovery_models import FileStamp, RecoveryEntry, RecoveryRoot
 
 _FINISH = {
+    'stored': {'uncertain'},
     'preparing-move': {'stored', 'uncertain', 'restored'},
     'preparing-restore': {'restored', 'stored', 'conflict', 'uncertain'},
     'preparing-purge': {'deleted', 'stored', 'uncertain'},

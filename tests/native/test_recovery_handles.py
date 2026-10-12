@@ -233,3 +233,18 @@ def test_restore_changed_parent_preserves_payload(setup):
             guard.restore()
     assert (adapter.root.path / entry.payload_name).read_bytes() == b'restore this exact payload'
     assert not file.exists()
+
+
+def test_observation_classifies_missing_and_changed_without_mutating(setup):
+    adapter, candidate, file = setup
+    with adapter.hold_original(candidate) as guard:
+        entry = guard.entry
+    assert adapter.observe(entry) == (True, False)
+    with adapter.hold_original(candidate) as guard:
+        guard.entry = entry
+        guard.move_to_recovery()
+        entry = guard.entry
+    assert adapter.observe(entry) == (False, True)
+    file.write_bytes(b'new occupant')
+    assert adapter.observe(entry) == (None, True)
+    assert file.read_bytes() == b'new occupant'
