@@ -103,3 +103,87 @@ def test_changed_scan_metadata_is_rejected(setup):
     with pytest.raises(ValueError):
         with adapter.hold_original(candidate):
             pass
+
+
+def test_competing_process_cannot_replace_guarded_paths(setup):
+    import subprocess
+    import sys
+    adapter, candidate, file = setup
+    script = '''
+import pathlib,sys
+p=pathlib.Path(sys.argv[1])
+try:
+    p.rename(p.with_name(p.name+'-renamed'))
+except OSError as e:
+    print(e.winerror)
+else:
+    raise SystemExit('unexpected rename')
+'''
+    with adapter.hold_original(candidate):
+        for path in (file, file.parent):
+            result = subprocess.run([sys.executable, '-c', script, str(path)],
+                                    check=True, capture_output=True, text=True, timeout=15)
+            assert int(result.stdout) in (5, 32)
+
+
+def test_writable_mapping_is_rejected(setup):
+    import mmap
+    adapter, candidate, file = setup
+    with file.open('r+b') as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_WRITE):
+        with pytest.raises(OSError):
+            with adapter.hold_original(candidate):
+                pass
+
+
+def test_protected_file_is_rejected(setup):
+    adapter, candidate, file = setup
+    adapter.policy_factory = lambda: StoragePolicy(protected=(file.parent,), windows=True)
+    with pytest.raises(ValueError):
+        with adapter.hold_original(candidate):
+            pass
+    assert file.exists()
+
+
+def test_reparse_source_is_rejected(setup):
+    adapter, candidate, file = setup
+    target = file.with_suffix('.target')
+    file.rename(target)
+    try:
+        file.symlink_to(target)
+    except OSError:
+        pytest.skip('Host cannot create symbolic links')
+    with pytest.raises((ValueError, OSError)):
+        with adapter.hold_original(candidate):
+            pass
+    assert target.read_bytes() == b'restore this exact payload'
+
+
+def test_unicode_name_roundtrip(setup):
+    adapter, candidate, file = setup
+    other = file.with_name('caf\u00e9-\u6587\u4ef6.txt')
+    file.rename(other)
+    candidate = replace(candidate, node=replace(candidate.node, path=other))
+    with adapter.hold_original(candidate) as guard:
+        guard.move_to_recovery()
+        entry = guard.entry
+    with adapter.hold_stored(entry) as guard:
+        guard.restore()
+    assert other.read_bytes() == b'restore this exact payload'
+
+
+def test_unsupported_volume_identity_is_rejected(setup):
+    adapter, candidate, file = setup
+    adapter.root = replace(adapter.root, volume_id='not-this-volume')
+    with pytest.raises(ValueError):
+        with adapter.hold_original(candidate):
+            pass
+    assert file.exists()
+
+
+def test_native_identity_matches_python_scan_identity(setup):
+    adapter, candidate, file = setup
+    for path, directory in ((file, False), (file.parent, True)):
+        before = path.stat()
+        with adapter.api.opened(path, directory=directory) as h:
+            stamp = adapter.api.stamp(h)
+        assert (int(stamp.volume_id), stamp.file_id) == (before.st_dev, before.st_ino)

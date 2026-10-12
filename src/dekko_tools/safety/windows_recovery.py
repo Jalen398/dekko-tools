@@ -36,6 +36,12 @@ class NativeRecoveryApi:
         self.Info = Info
         self.get_info = k.GetFileInformationByHandle
         self.get_info.argtypes, self.get_info.restype = [w.HANDLE, c.POINTER(Info)], w.BOOL
+        class Identity(c.Structure):
+            _fields_ = [('volume', c.c_ulonglong), ('identifier', c.c_ubyte * 16)]
+        self.Identity = Identity
+        self.get_identity = k.GetFileInformationByHandleEx
+        self.get_identity.argtypes = [w.HANDLE, c.c_int, w.LPVOID, w.DWORD]
+        self.get_identity.restype = w.BOOL
         self.drive_type = k.GetDriveTypeW
         self.drive_type.argtypes, self.drive_type.restype = [w.LPCWSTR], w.UINT
         self.volume_info = k.GetVolumeInformationW
@@ -79,7 +85,9 @@ class NativeRecoveryApi:
         info = self.info(h)
         def ns(value):
             return (((value.dwHighDateTime << 32) | value.dwLowDateTime) - 116444736000000000) * 100
-        return FileStamp(str(info.volume), (info.index_high << 32) | info.index_low,
+        identity = self.Identity()
+        self._check(self.get_identity(h, 18, self.c.byref(identity), self.c.sizeof(identity)))
+        return FileStamp(str(identity.volume), int.from_bytes(bytes(identity.identifier), 'little'),
                          (info.size_high << 32) | info.size_low, ns(info.write), ns(info.creation), info.links)
 
     def location(self, h):
