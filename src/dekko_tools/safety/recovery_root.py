@@ -45,6 +45,25 @@ class SecurityApi:
         finally:
             self.api.close(token)
         self.sddl = f'O:{self.sid}D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;{self.sid})'
+        self.expected = self.canonical_descriptor(self.sddl)
+
+    def canonical_descriptor(self, text):
+        c, w = self.c, self.w
+        descriptor, out = c.c_void_p(), w.LPWSTR()
+        parse = self.a.ConvertStringSecurityDescriptorToSecurityDescriptorW
+        parse.argtypes = [w.LPCWSTR, w.DWORD, c.POINTER(c.c_void_p), c.POINTER(w.DWORD)]
+        parse.restype = w.BOOL
+        render = self.a.ConvertSecurityDescriptorToStringSecurityDescriptorW
+        render.argtypes = [w.LPVOID, w.DWORD, w.DWORD, c.POINTER(w.LPWSTR), c.POINTER(w.DWORD)]
+        render.restype = w.BOOL
+        self.api._check(parse(text, 1, c.byref(descriptor), None))
+        try:
+            self.api._check(render(descriptor, 1, 5, c.byref(out), None))
+            return out.value
+        finally:
+            if out:
+                self.free(out)
+            self.free(descriptor)
 
     def create_directory(self, path):
         c, w = self.c, self.w
@@ -82,8 +101,8 @@ class SecurityApi:
             self.last_descriptor = text
             prefix = text.split('(', 1)[0]
             aces = re.findall(r'\(([^()]*)\)', text)
-            expected = {f'A;OICI;FA;;;{self.sid}', 'A;OICI;FA;;;SY'}
-            if prefix != f'O:{self.sid}D:P' or len(aces) != 2 or set(aces) != expected:
+            expected = set(re.findall(r'\(([^()]*)\)', self.expected))
+            if prefix != self.expected.split('(', 1)[0] or len(aces) != 2 or set(aces) != expected:
                 raise ValueError('Recovery permissions changed')
         finally:
             if out:
