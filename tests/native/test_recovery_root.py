@@ -1,0 +1,44 @@
+import os
+import subprocess
+import sys
+
+import pytest
+
+from dekko_tools.safety.recovery_root import register_recovery_root, RecoveryMutex
+
+pytestmark = pytest.mark.skipif(os.name != 'nt', reason='Windows recovery permissions')
+
+
+def test_private_root_registration_is_stable(tmp_path):
+    root = register_recovery_root(tmp_path / 'private')
+    assert root.path.name == 'objects'
+    assert register_recovery_root(tmp_path / 'private') == root
+
+
+def test_existing_unregistered_root_is_not_adopted(tmp_path):
+    location = tmp_path / 'existing'
+    location.mkdir()
+    (location / 'unrelated.txt').write_text('keep')
+    with pytest.raises(ValueError):
+        register_recovery_root(location)
+    assert (location / 'unrelated.txt').read_text() == 'keep'
+
+
+def test_another_process_cannot_acquire_recovery_mutex(tmp_path):
+    root = register_recovery_root(tmp_path / 'private')
+    code = '''
+from pathlib import Path
+import sys
+from dekko_tools.services.recovery_models import RecoveryRoot
+from dekko_tools.safety.recovery_root import RecoveryMutex
+root=RecoveryRoot(Path(sys.argv[1]),sys.argv[2],int(sys.argv[3]))
+try:
+    with RecoveryMutex(root):
+        raise SystemExit(7)
+except RuntimeError:
+    pass
+'''
+    with RecoveryMutex(root):
+        result = subprocess.run([sys.executable, '-c', code, str(root.path), root.volume_id, str(root.file_id)],
+                                timeout=15, capture_output=True)
+    assert result.returncode == 0, result.stderr
