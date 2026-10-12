@@ -28,6 +28,12 @@ class NativeRecoveryApi:
         self.set_info = k.SetFileInformationByHandle
         self.set_info.argtypes = [w.HANDLE, c.c_int, w.LPVOID, w.DWORD]
         self.set_info.restype = w.BOOL
+        nt = c.WinDLL('ntdll')
+        self.nt_set = nt.NtSetInformationFile
+        self.nt_set.argtypes = [w.HANDLE, w.LPVOID, w.LPVOID, w.ULONG, c.c_int]
+        self.nt_set.restype = c.c_long
+        self.nt_error = nt.RtlNtStatusToDosError
+        self.nt_error.argtypes, self.nt_error.restype = [c.c_long], w.ULONG
 
         class Info(c.Structure):
             _fields_ = [('attributes', w.DWORD), ('creation', w.FILETIME), ('access', w.FILETIME),
@@ -108,7 +114,14 @@ class NativeRecoveryApi:
         record = Rename.from_buffer(buffer)
         record.flags, record.root, record.length = 0, destination, len(encoded)
         c.memmove(c.addressof(buffer) + Rename.name.offset, encoded, len(encoded))
-        self._check(self.set_info(h, 3, buffer, len(buffer)))
+        # kernel32 rejects non-NULL RootDirectory on supported Windows builds.
+        # The documented user-mode native call preserves the pinned root handle.
+        class IoStatus(c.Structure):
+            _fields_ = [('status_or_pointer', c.c_void_p), ('information', c.c_size_t)]
+        iosb = IoStatus()
+        status = self.nt_set(h, c.byref(iosb), buffer, len(buffer), 10)
+        if status != 0:
+            raise c.WinError(self.nt_error(status))
 
 
 class WindowsRecoveryAdapter:
