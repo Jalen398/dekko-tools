@@ -104,8 +104,9 @@ def probe_share_modes():
         with FixtureScope() as scope:
             key = scope.create()
             path = scope.checked_path(key)
-            # FILE_READ_ATTRIBUTES, OPEN_EXISTING, OPEN_REPARSE_POINT.
-            held = create(str(path), 0x80, sharing, None, 3, 0x00200000, None)
+            # GENERIC_READ participates in share accounting; attributes-only does not.
+            # OPEN_EXISTING, OPEN_REPARSE_POINT; fixture contents are not read here.
+            held = create(str(path), 0x80000000, sharing, None, 3, 0x00200000, None)
             if held == invalid:
                 raise ctypes.WinError(ctypes.get_last_error())
             try:
