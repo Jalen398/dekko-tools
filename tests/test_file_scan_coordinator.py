@@ -189,3 +189,21 @@ def test_external_reservation_excludes_scans_and_wrong_release(qtbot):
     assert not coordinator.release_external('apps', task)
     qtbot.waitUntil(lambda: not coordinator.busy)
     coordinator.shutdown()
+
+
+def test_recovery_blockers_are_independent(qtbot):
+    from dekko_tools.core.file_scan_coordinator import FileScanCoordinator
+    import pytest
+    coordinator = FileScanCoordinator()
+    coordinator.set_recovery_block('apps', True)
+    coordinator.set_recovery_block('recovery', True)
+    assert not coordinator.busy
+    with pytest.raises(RuntimeError):
+        coordinator.reserve_external('apps')
+    coordinator.set_recovery_block('apps', False)
+    with pytest.raises(RuntimeError):
+        coordinator.reserve_external('apps')
+    coordinator.set_recovery_block('recovery', False)
+    token = coordinator.reserve_external('apps')
+    assert coordinator.release_external('apps', token)
+    coordinator.shutdown()

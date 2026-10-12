@@ -146,3 +146,14 @@ def test_stale_stored_revision_cannot_restore(setup):
 def test_purge_unavailable(setup):
     with pytest.raises(ValueError):
         setup[0].prepare_entries('purge', (), 1)
+
+
+def test_interrupted_purge_missing_payload_is_uncertain(setup):
+    service, adapter, journal, _, _ = setup
+    pending = journal.begin(adapter.entry, 'move')
+    stored = journal.finish(pending.entry_id, pending.revision, 'stored')
+    journal.acknowledge(stored.entry_id, stored.revision)
+    journal.begin(journal.entries()[0], 'purge')
+    adapter.presence = (False, False)
+    assert service.reconcile()[0].state == 'uncertain'
+    assert not adapter.calls

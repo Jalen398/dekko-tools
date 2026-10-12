@@ -53,3 +53,25 @@ def test_explicit_private_permissions_diagnostic(tmp_path):
         security.verify(path)
     except ValueError:
         pytest.fail(security.last_descriptor)
+
+
+def test_replaced_root_is_not_adopted(tmp_path):
+    from dekko_tools.safety.recovery_root import SecurityApi
+    root = register_recovery_root(tmp_path / 'private')
+    root.path.rename(root.path.with_name('old-objects'))
+    SecurityApi().create_directory(root.path)
+    with pytest.raises(ValueError):
+        register_recovery_root(root.path.parent)
+
+
+def test_reparse_ancestor_is_rejected(tmp_path):
+    target = tmp_path / 'real'
+    target.mkdir()
+    link = tmp_path / 'alias'
+    try:
+        link.symlink_to(target, target_is_directory=True)
+    except OSError:
+        pytest.skip('Host cannot create symlinks')
+    with pytest.raises(ValueError):
+        register_recovery_root(link / 'private')
+    assert list(target.iterdir()) == []

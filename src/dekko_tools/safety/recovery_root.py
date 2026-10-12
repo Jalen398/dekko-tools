@@ -139,8 +139,12 @@ def register_recovery_root(location):
                 json.dump(identity, stream)
                 stream.flush()
                 os.fsync(stream.fileno())
-        elif not manifest.is_file() or json.loads(manifest.read_text(encoding='utf-8')) != identity:
-            raise ValueError('Unregistered or replaced recovery root')
+        else:
+            with api.opened(manifest) as manifest_handle:
+                if api.stamp(manifest_handle).links != 1:
+                    raise ValueError('Registration has additional links')
+                if json.loads(manifest.read_text(encoding='utf-8')) != identity:
+                    raise ValueError('Unregistered or replaced recovery root')
         return root
 
 
@@ -159,8 +163,12 @@ def open_recovery_root():
         if security.api.stamp(a).volume_id != security.api.stamp(b).volume_id:
             raise ValueError('Recovery requires the profile volume')
     parent = local / 'DekkoTools'
-    parent.mkdir(exist_ok=True)
-    return register_recovery_root(parent / 'Recovery')
+    with ExitStack() as stack:
+        for ancestor in (*reversed(local.parents), local):
+            stack.enter_context(security.api.opened(ancestor, directory=True))
+        parent.mkdir(exist_ok=True)
+        stack.enter_context(security.api.opened(parent, directory=True))
+        return register_recovery_root(parent / 'Recovery')
 
 
 class RecoveryMutex:

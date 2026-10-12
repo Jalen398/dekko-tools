@@ -45,7 +45,7 @@ class AppsBridge(QObject):
         self._interrupted = self.marker.exists()
         self._active = False
         if self._interrupted:
-            self._reservation = self.coordinator.reserve_external('apps')
+            self.coordinator.set_recovery_block('apps', True)
             self._notice = 'An uninstall flow was left open. Finish any installer, then acknowledge below.'
 
     @Property(QObject, constant=True)
@@ -189,6 +189,7 @@ class AppsBridge(QObject):
             self.coordinator.release_external('apps', self._reservation)
         self._reservation = None
         self._active = self._interrupted = False
+        self.coordinator.set_recovery_block('apps', False)
         self._intent = None
 
     @Slot()

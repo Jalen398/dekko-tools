@@ -76,3 +76,24 @@ def test_exact_review_updates_after_selection_change(qtbot, tmp_path):
         assert bridge.selectedCount == 0 and bridge.reviewModel.rowCount() == 0
     finally:
         bridge.shutdown()
+
+
+def test_recovery_export_is_frozen_and_stale_scan_is_unusable(qtbot, tmp_path):
+    import pytest
+    (tmp_path / 'a').write_text('a')
+    bridge = StorageBridge(policy_factory=lambda: StoragePolicy())
+    try:
+        bridge.setFolderRoot(QUrl.fromLocalFile(str(tmp_path)))
+        bridge.startScan()
+        qtbot.waitUntil(lambda: not bridge.busy and not bridge.projectionBusy)
+        bridge.setChecked(bridge.model.rows[0]['nodeId'], True)
+        qtbot.waitUntil(lambda: not bridge.projectionBusy)
+        snapshot, review, revision = bridge.exportRecoveryReview()
+        assert len(review.file_ids) == 1
+        bridge.invalidateAfterRecovery()
+        with pytest.raises(ValueError):
+            bridge.exportRecoveryReview()
+        assert bridge.model.rowCount() == 1
+        assert len(review.file_ids) == 1 and snapshot.generation == review.generation
+    finally:
+        bridge.shutdown()

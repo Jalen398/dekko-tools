@@ -243,3 +243,14 @@ class GuardedRecoveryFile:
         if not policy.eligibility(self.entry.original, 'file')[0]:
             raise ValueError('Restore location protected')
         return self._rename(records[-1][3], self.entry.original.name, 'restored', 'restored')
+
+    def purge(self):
+        if (self.stack is None or self._used or not self.entry.acknowledged
+                or self.entry.state not in {'stored', 'preparing-purge'}):
+            raise ValueError('Acknowledged stored guard required')
+        self._used = True
+        c, w = self.adapter.api.c, self.adapter.api.w
+        disposition = w.BOOL(True)
+        self.adapter.api._check(self.adapter.api.set_info(self.handle, 4, c.byref(disposition), c.sizeof(disposition)))
+        # Completion is established only after context exit closes this handle.
+        return RecoveryOutcome(self.entry.entry_id, 'purge-requested', '', self.entry.stamp.size)

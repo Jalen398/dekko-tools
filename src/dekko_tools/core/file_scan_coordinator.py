@@ -19,6 +19,7 @@ class FileScanCoordinator(QObject):
         self.manager.finished.connect(self._finished)
         self.manager.failed.connect(self._failed)
         self._external_token = None
+        self._recovery_blocks = set()
         self._owner = ''
         self._task_id = None
 
@@ -30,8 +31,19 @@ class FileScanCoordinator(QObject):
     def owner(self):
         return self._owner
 
-    def reserve_external(self, owner):
-        if self.busy:
+    @property
+    def mutations_blocked(self):
+        return bool(self._recovery_blocks)
+
+    def set_recovery_block(self, owner, blocked):
+        if blocked:
+            self._recovery_blocks.add(owner)
+        else:
+            self._recovery_blocks.discard(owner)
+        self.changed.emit()
+
+    def reserve_external(self, owner, *, read_only=False):
+        if self.busy or (self.mutations_blocked and not read_only):
             raise RuntimeError('Another file scan or uninstall is active.')
         if not owner:
             raise ValueError('An operation requires an owner.')

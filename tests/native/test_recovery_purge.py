@@ -4,7 +4,9 @@ import os
 
 import pytest
 
-from test_recovery_handles import setup  # noqa: F401
+import test_recovery_handles as handles
+
+setup = handles.setup
 
 pytestmark = pytest.mark.skipif(os.name != 'nt', reason='Windows fixture purge')
 

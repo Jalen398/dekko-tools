@@ -53,6 +53,9 @@ class StorageBridge(QObject):
         self._selected_bytes = self._selected_count = 0
         self._closed = False
         self._review_visible = False
+        self._recovery_export = None
+        self._revision = 0
+        self._stale = False
 
     @Property(str, notify=changed)
     def viewId(self):
@@ -131,6 +134,8 @@ class StorageBridge(QObject):
     def _submit(self, kind, operation):
         if self._closed or self.projectionBusy or self.busy:
             return False
+        self._revision += 1
+        self._recovery_export = None
         self._projection = (self.tasks.submit('cleaner', kind, operation), kind)
         self.changed.emit()
         return True
@@ -167,6 +172,9 @@ class StorageBridge(QObject):
             self.changed.emit()
             return
         self._selection = None
+        self._recovery_export = None
+        self._stale = False
+        self._revision += 1
         self._model.replace(())
         self._review_model.replace(())
         self._selected_count = self._selected_bytes = 0
@@ -216,7 +224,7 @@ class StorageBridge(QObject):
             crumbs.append({'nodeId': current, 'name': node.path.name or str(node.path)})
             current = node.parent_id
         details = self._row(selection.nodes[detail_id], checked, eligible) if detail_id in selection.nodes else {}
-        return rows, review_rows, projection.logical_bytes, len(projection.selected_ids), list(reversed(crumbs)), details
+        return rows, review_rows, projection.logical_bytes, len(projection.selected_ids), list(reversed(crumbs)), details, (selection.snapshot, selection.review())
 
     def _scanned(self, owner, task, snapshot):
         if self._closed or task != self._scan or owner != 'cleaner':
@@ -321,7 +329,8 @@ class StorageBridge(QObject):
             if not self.opener(result):
                 self._notice = 'Folder could not be opened.'
         else:
-            rows, review_rows, self._selected_bytes, self._selected_count, self._breadcrumbs, self._details = result
+            rows, review_rows, self._selected_bytes, self._selected_count, self._breadcrumbs, self._details, export = result
+            self._recovery_export = (*export, self._revision)
             self._model.replace(rows)
             if kind == 'review':
                 self._review_model.replace(review_rows)
@@ -332,6 +341,19 @@ class StorageBridge(QObject):
             self._projection = None
             self._notice = 'This operation is unavailable or the item has changed.'
             self.changed.emit()
+
+    def exportRecoveryReview(self):
+        if self._closed or self.busy or self.projectionBusy or self._stale or not self._recovery_export:
+            raise ValueError('A fresh settled storage review is required')
+        return self._recovery_export
+
+    def invalidateAfterRecovery(self):
+        self._stale = True
+        self._recovery_export = None
+        self._revision += 1
+        self._review_visible = False
+        self._notice = 'Storage results are stale. Rescan before moving more files.'
+        self.changed.emit()
 
     def shutdown(self):
         self._closed = True

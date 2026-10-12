@@ -54,13 +54,14 @@ def test_failed_refresh_keeps_inventory_and_cancel_confirmation(qtbot, tmp_path)
         bridge.shutdown()
 
 
-def test_restart_marker_blocks_scans_until_acknowledged(qtbot, tmp_path):
+def test_restart_marker_blocks_mutations_until_acknowledged(qtbot, tmp_path):
     marker = tmp_path / 'marker'
     marker.write_text('unfinished')
     coordinator = FileScanCoordinator()
     bridge = AppsBridge(coordinator=coordinator, marker_path=marker)
     try:
-        assert coordinator.busy
+        assert coordinator.mutations_blocked
+        assert not coordinator.busy
         bridge.acknowledgeInterruptedFlow()
         assert not coordinator.busy and not marker.exists()
     finally:
