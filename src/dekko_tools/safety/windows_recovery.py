@@ -103,6 +103,17 @@ class NativeRecoveryApi:
             raise ValueError('Canonical path unavailable')
         return ntpath.normcase(buffer.value)
 
+    def read_small(self, handle, maximum=4096):
+        if self.stamp(handle).size > maximum:
+            raise ValueError('Registration exceeds size limit')
+        c, w = self.c, self.w
+        read = c.WinDLL('kernel32', use_last_error=True).ReadFile
+        read.argtypes = [w.HANDLE, w.LPVOID, w.DWORD, c.POINTER(w.DWORD), w.LPVOID]
+        read.restype = w.BOOL
+        buffer, count = c.create_string_buffer(maximum), w.DWORD()
+        self._check(read(handle, buffer, maximum, c.byref(count), None))
+        return buffer.raw[:count.value]
+
     def rename(self, h, destination, name):
         if not name or name != ntpath.basename(name) or any(c in name for c in '\\/:\x00'):
             raise ValueError('Invalid destination basename')

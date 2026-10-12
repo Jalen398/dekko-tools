@@ -143,7 +143,7 @@ def register_recovery_root(location):
             with api.opened(manifest) as manifest_handle:
                 if api.stamp(manifest_handle).links != 1:
                     raise ValueError('Registration has additional links')
-                if json.loads(manifest.read_text(encoding='utf-8')) != identity:
+                if json.loads(api.read_small(manifest_handle).decode('utf-8')) != identity:
                     raise ValueError('Unregistered or replaced recovery root')
         return root
 
