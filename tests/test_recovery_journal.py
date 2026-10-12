@@ -79,3 +79,38 @@ def test_invalid_transition_cannot_change_payload_mapping(tmp_path):
         journal.finish(entry.entry_id, pending.revision, 'deleted')
     assert journal.entries() == (pending,)
     journal.close()
+
+
+def test_failed_intent_write_rolls_back(tmp_path, monkeypatch):
+    entry = entry_at(tmp_path)
+    journal = RecoveryJournal(entry.root)
+    def fail(entry):
+        raise OSError('disk full')
+    monkeypatch.setattr(journal, '_write', fail)
+    with pytest.raises(OSError):
+        journal.begin(entry, 'move')
+    assert journal.entries() == ()
+    journal.close()
+
+
+def test_failed_result_write_preserves_pending_intent(tmp_path, monkeypatch):
+    entry = entry_at(tmp_path)
+    journal = RecoveryJournal(entry.root)
+    pending = journal.begin(entry, 'move')
+    def fail(entry):
+        raise OSError('disk full')
+    monkeypatch.setattr(journal, '_write', fail)
+    with pytest.raises(OSError):
+        journal.finish(pending.entry_id, pending.revision, 'stored')
+    assert journal.entries() == (pending,)
+    journal.close()
+
+
+def test_database_index_must_match_serialized_record(tmp_path):
+    entry = entry_at(tmp_path)
+    journal = RecoveryJournal(entry.root)
+    journal.begin(entry, 'move')
+    journal.db.execute('UPDATE entries SET revision=123')
+    with pytest.raises(ValueError):
+        journal.entries()
+    journal.close()

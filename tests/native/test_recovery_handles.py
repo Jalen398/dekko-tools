@@ -187,3 +187,49 @@ def test_native_identity_matches_python_scan_identity(setup):
         with adapter.api.opened(path, directory=directory) as h:
             stamp = adapter.api.stamp(h)
         assert (int(stamp.volume_id), stamp.file_id) == (before.st_dev, before.st_ino)
+
+
+def test_mapping_surviving_original_handle_close_is_rejected(setup):
+    import mmap
+    adapter, candidate, file = setup
+    stream = file.open('r+b')
+    mapping = mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_WRITE)
+    stream.close()
+    try:
+        with pytest.raises(OSError):
+            with adapter.hold_original(candidate) as guard:
+                guard.move_to_recovery()
+        assert file.exists()
+    finally:
+        mapping.close()
+
+
+def test_long_path_roundtrip(setup):
+    adapter, candidate, file = setup
+    directory = file.parent
+    for i in range(5):
+        directory = directory / (str(i) + 'a' * 50)
+    directory.mkdir(parents=True)
+    other = directory / file.name
+    file.rename(other)
+    candidate = replace(candidate, node=replace(candidate.node, path=other))
+    with adapter.hold_original(candidate) as guard:
+        guard.move_to_recovery()
+        entry = guard.entry
+    with adapter.hold_stored(entry) as guard:
+        guard.restore()
+    assert other.read_bytes() == b'restore this exact payload'
+
+
+def test_restore_changed_parent_preserves_payload(setup):
+    adapter, candidate, file = setup
+    with adapter.hold_original(candidate) as guard:
+        guard.move_to_recovery()
+        entry = guard.entry
+    file.parent.rename(file.parent.with_name('old-parent'))
+    file.parent.mkdir()
+    with adapter.hold_stored(entry) as guard:
+        with pytest.raises(ValueError, match='parent changed'):
+            guard.restore()
+    assert (adapter.root.path / entry.payload_name).read_bytes() == b'restore this exact payload'
+    assert not file.exists()

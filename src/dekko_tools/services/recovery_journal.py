@@ -57,7 +57,10 @@ class RecoveryJournal:
             raise
 
     def entries(self):
-        entries = tuple(decode(row[0]) for row in self.db.execute('SELECT data FROM entries ORDER BY id'))
+        rows = self.db.execute('SELECT id, revision, data FROM entries ORDER BY id').fetchall()
+        entries = tuple(decode(row[2]) for row in rows)
+        if any((e.entry_id, e.revision) != row[:2] for e, row in zip(entries, rows)):
+            raise ValueError('Journal record index mismatch')
         if any(e.root != self.root for e in entries):
             raise ValueError('Recovery root registration mismatch')
         return entries
