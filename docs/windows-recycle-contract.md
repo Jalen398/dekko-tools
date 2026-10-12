@@ -31,7 +31,7 @@ The JSON capability report always says supported=false. Passing primitive tests 
 
 ## Evidence and unperformed gates
 
-Local Linux baseline: 194 passed, 10 skipped. New harness checks: 5 passed, 1 Windows-specific skip. Initial Windows CI run 38141262470 exposed a bug in the probe: its attributes-only handle did not enforce the intended sharing restriction (1 failed, 207 passed, 2 skipped). Independent review identified the same cause using the MS-FSA sharing algorithm. The probe now requests GENERIC_READ; its unchanged native assertion supplies the regression check. The corrected Windows result is recorded after completion.
+Local Linux baseline: 194 passed, 10 skipped. New harness checks: 5 passed, 1 Windows-specific skip. Initial Windows CI run 38141262470 exposed a bug in the probe: its attributes-only handle did not enforce the intended sharing restriction (1 failed, 207 passed, 2 skipped). Independent review identified the same cause using the MS-FSA sharing algorithm. The probe now requests GENERIC_READ; its unchanged native assertion supplies the regression check. Corrected commit 497d4ad74bc010dae93a4adbcdcd7e89720202c2 passed Windows CI: 208 passed, 2 skipped; Ubuntu: 199 passed, 11 skipped; Ruff passed on both. Run: https://github.com/Jalen398/dekko-tools/actions/runs/38227452949 . The native share-mode assertion ran and passed on Windows (not skipped). This verifies the primitive trade-off, not recycling.
 
 Not exercised: shell recycling/restoration; full/disabled/unavailable Bin; shell settings changing during operation; actual root/ancestor replacement during shell mutation; drive disconnect; unsupported volumes; locked-file recycling; hard-link recycling; long-path/alias shell handling; cancellation callbacks; packaged interactive cleanup. These remain unproven release gates, not implicit passes. Native mutation experiments after the primitive are intentionally not implemented because the required documented contract was not established first.
 
@@ -43,7 +43,7 @@ Another option is to expose a Windows-managed cleanup handoff while retaining th
 
 ## Review correction
 
-The first probe incorrectly treated FILE_READ_ATTRIBUTES as a sharing lock. Microsoft MS-FSA section 2.1.5.1.2.2 excludes metadata-only access from the relevant share checks. The correction requests GENERIC_READ on generated fixtures only. This fixes the experiment; it does not solve the identity-to-shell-mutation blocker.
+The first probe incorrectly treated FILE_READ_ATTRIBUTES as a sharing lock. Microsoft MS-FSA section 2.1.5.1.2.2 excludes metadata-only access from the relevant share checks. The correction requests GENERIC_READ on generated fixtures only. This fixes the experiment; it does not solve the identity-to-shell-mutation blocker. Independent review found no other Important issues in the fixture-only change and agreed with the narrow BLOCKED conclusion. It also flagged that pre-existing WindowsContentReader metadata-only ancestor handles do not establish rename exclusion; that separate reader behavior has not been fixed or certified by this investigation.
 
 ## Authoritative references
 
