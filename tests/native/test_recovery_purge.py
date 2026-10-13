@@ -90,7 +90,7 @@ def test_service_move_acknowledge_purge_roundtrip(setup):
         journal.close()
 
 
-def test_packaged_fixture_entrypoint():
+def test_packaged_fixture_entrypoint(qapp):
     from dekko_tools.recovery_fixture_check import run_fixture_check
     assert run_fixture_check() == 0
 
