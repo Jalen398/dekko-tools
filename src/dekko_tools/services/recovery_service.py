@@ -1,4 +1,5 @@
 """One-use exact recovery intents; native access stays on the owning worker."""
+from dataclasses import replace
 import sqlite3
 from threading import Lock
 from uuid import uuid4
@@ -48,7 +49,7 @@ class RecoveryService:
                     entries.append(entry)
                     candidates[entry.entry_id] = candidate
             except (OSError, ValueError):
-                skipped.append(RecoveryOutcome(key, 'skipped', 'Changed, protected, locked or unsupported file', 0))
+                skipped.append(RecoveryOutcome(key, 'skipped', 'Changed, protected, locked or unsupported file', 0, node.path))
         intent = RecoveryIntent(uuid4().hex, 'move', revision, snapshot.generation, tuple(entries), tuple(skipped))
         with self._lock:
             self._intent, self._candidates = intent, candidates
@@ -83,7 +84,7 @@ class RecoveryService:
         stop, completed_bytes = False, 0
         for entry in intent.entries:
             if stop or cancel.is_set():
-                outcomes.append(RecoveryOutcome(entry.entry_id, 'not-started', 'Cancelled or stopped', 0))
+                outcomes.append(RecoveryOutcome(entry.entry_id, 'not-started', 'Cancelled or stopped', 0, entry.original))
                 continue
             pending = None
             try:
@@ -105,7 +106,7 @@ class RecoveryService:
                     outcome = RecoveryOutcome(entry.entry_id, 'deleted', '', entry.stamp.size)
                 self.journal.finish(entry.entry_id, pending.revision,
                                     {'move': 'stored', 'restore': 'restored', 'purge': 'deleted'}[intent.action], final_stamp)
-                outcomes.append(outcome)
+                outcomes.append(replace(outcome, original=entry.original))
                 completed_bytes += outcome.logical_bytes
             except (OSError, ValueError, RuntimeError, sqlite3.Error) as error:
                 # Once durable intent exists, never infer a failed call made no change.
@@ -116,7 +117,7 @@ class RecoveryService:
                     except Exception:
                         pass  # The durable preparing-* record remains the recovery authority.
                 outcomes.append(RecoveryOutcome(entry.entry_id, 'uncertain' if uncertain else 'failed',
-                                                 'Needs recovery review' if uncertain else 'File unavailable or changed', 0))
+                                                 'Needs recovery review' if uncertain else 'File unavailable or changed', 0, entry.original))
                 stop = uncertain or isinstance(error, (OSError, sqlite3.Error))
             emit(RecoveryProgress(len(outcomes), len(intent.entries) + len(intent.skipped), completed_bytes))
         return tuple(outcomes)

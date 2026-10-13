@@ -213,3 +213,19 @@ def test_uncertain_purge_cannot_be_reclassified_as_restored(setup):
     assert service.reconcile()[0].state == 'uncertain'
     adapter.presence = (True, False)
     assert service.reconcile()[0].state == 'uncertain'
+
+
+def test_preparation_skips_keep_original_location(setup, monkeypatch):
+    from contextlib import contextmanager
+    service, adapter, _, snapshot, review = setup
+    @contextmanager
+    def unavailable(candidate):
+        raise ValueError('Locked fixture')
+        yield
+    monkeypatch.setattr(adapter, 'hold_original', unavailable)
+    intent = service.prepare_move(snapshot, review, 1)
+    assert not intent.entries
+    assert intent.skipped[0].original == snapshot.nodes[0].path
+    assert intent.skipped[0].reason
+    outcomes = service.execute(intent, Event(), lambda p: None)
+    assert outcomes == intent.skipped

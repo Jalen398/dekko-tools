@@ -93,3 +93,32 @@ def test_service_move_acknowledge_purge_roundtrip(setup):
 def test_packaged_fixture_entrypoint():
     from dekko_tools.recovery_fixture_check import run_fixture_check
     assert run_fixture_check() == 0
+
+
+def test_retained_reader_keeps_deletion_uncertain_until_closed(setup):
+    from threading import Event
+    from dekko_tools.services.recovery_journal import RecoveryJournal
+    from dekko_tools.services.recovery_service import RecoveryService
+    adapter, candidate, _ = setup
+    journal = RecoveryJournal(adapter.root)
+    with adapter.hold_original(candidate) as guard:
+        pending = journal.begin(guard.entry, 'move')
+        guard.entry = pending
+        guard.move_to_recovery()
+        entry = journal.finish(pending.entry_id, pending.revision, 'stored', guard.entry.stamp)
+    journal.acknowledge(entry.entry_id, entry.revision)
+    service = RecoveryService(adapter, journal)
+    payload = adapter.root.path / entry.payload_name
+    reader = adapter.api.create(str(payload), 0x80000000, 7, None, 3, 0, None)
+    assert reader != adapter.api.c.c_void_p(-1).value
+    try:
+        result = service.execute(service.prepare_entries('purge', (entry.entry_id,), 1), Event(), lambda p: None)
+        assert result[0].status == 'uncertain'
+        assert journal.entries()[0].state == 'uncertain'
+    finally:
+        adapter.api.close(reader)
+    try:
+        assert not payload.exists()
+        assert service.reconcile()[0].state == 'uncertain'
+    finally:
+        journal.close()

@@ -75,3 +75,22 @@ def test_reparse_ancestor_is_rejected(tmp_path):
     with pytest.raises(ValueError):
         register_recovery_root(link / 'private')
     assert list(target.iterdir()) == []
+
+
+def test_profile_reparse_ancestor_rejected_with_separate_localappdata(tmp_path):
+    from dekko_tools.safety.recovery_root import validate_known_roots
+    from dekko_tools.safety.windows_recovery import NativeRecoveryApi
+    parent = tmp_path / 'profiles'
+    parent.mkdir()
+    (parent / 'profile').mkdir()
+    local = tmp_path / 'separate-local'
+    local.mkdir()
+    alias = tmp_path / 'alias'
+    try:
+        alias.symlink_to(parent, target_is_directory=True)
+    except OSError:
+        pytest.skip('Host cannot create symlinks')
+    with pytest.raises(ValueError):
+        with validate_known_roots(NativeRecoveryApi(), local, alias / 'profile'):
+            pytest.fail('Reparse profile must not reach registration')
+    assert list(local.iterdir()) == []

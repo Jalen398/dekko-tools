@@ -129,3 +129,40 @@ def test_other_recovery_block_is_not_cleared_by_refresh(qtbot, setup):  # noqa: 
     finally:
         bridge.shutdown()
         coordinator.shutdown()
+
+
+def test_results_retain_each_path_status_and_reason(qtbot, setup, monkeypatch):  # noqa: F811
+    service, adapter, _, snapshot, review = setup
+    from dekko_tools.services.recovery_models import RecoveryOutcome
+    coordinator = FileScanCoordinator()
+    bridge = RecoveryBridge(Storage(snapshot, review), coordinator, worker_for(service))
+    try:
+        bridge._job = ('task', 'execute')
+        outcome = RecoveryOutcome('f', 'failed', 'File changed', 0, original=snapshot.nodes[0].path)
+        bridge._finished('task', ((outcome,), ()))
+        assert bridge.resultModel.rows[0]['path'] == str(snapshot.nodes[0].path)
+        assert bridge.resultModel.rows[0]['status'] == 'failed'
+        assert bridge.resultModel.rows[0]['reason'] == 'File changed'
+    finally:
+        bridge.shutdown()
+        coordinator.shutdown()
+
+
+def test_final_deleted_bytes_do_not_depend_on_progress_signal(qtbot, setup):  # noqa: F811
+    from dekko_tools.services.recovery_models import RecoveryOutcome
+    service, _, _, snapshot, review = setup
+    coordinator = FileScanCoordinator()
+    bridge = RecoveryBridge(Storage(snapshot, review), coordinator, worker_for(service))
+    try:
+        bridge._job = ('task', 'execute')
+        results = tuple(RecoveryOutcome(str(i), status, reason, size, snapshot.nodes[0].path)
+                        for i, (status, reason, size) in enumerate((('deleted', '', 2048),
+                            ('failed', 'Changed file', 0), ('not-started', 'Cancelled', 0))))
+        bridge._finished('task', (results, ()))
+        assert bridge.resultModel.rowCount() == 3
+        assert 'Logical bytes deleted: 2.00 KiB' in bridge.notice
+        assert bridge.resultModel.rows[1]['reason'] == 'Changed file'
+        assert bridge.resultModel.rows[2]['status'] == 'not-started'
+    finally:
+        bridge.shutdown()
+        coordinator.shutdown()

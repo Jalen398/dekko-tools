@@ -1,5 +1,5 @@
 """Private registered recovery storage and cross-process admission on Windows."""
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 import hashlib
 import json
 import os
@@ -148,6 +148,20 @@ def register_recovery_root(location):
         return root
 
 
+@contextmanager
+def validate_known_roots(api, local, profile):
+    """Pin both known-folder ancestor chains through registration."""
+    with ExitStack() as stack:
+        handles = []
+        for path in (local, profile):
+            for ancestor in (*reversed(path.parents), path):
+                handle = stack.enter_context(api.opened(ancestor, directory=True))
+            handles.append(handle)
+        if api.stamp(handles[0]).volume_id != api.stamp(handles[1]).volume_id:
+            raise ValueError('Recovery requires the profile volume')
+        yield
+
+
 def open_recovery_root():
     security = SecurityApi()
     c, w = security.c, security.w
@@ -159,13 +173,8 @@ def open_recovery_root():
             raise OSError('Known folder unavailable')
         return Path(out.value)
     local, profile = folder(0x1c), folder(0x28)
-    with security.api.opened(local, directory=True) as a, security.api.opened(profile, directory=True) as b:
-        if security.api.stamp(a).volume_id != security.api.stamp(b).volume_id:
-            raise ValueError('Recovery requires the profile volume')
-    parent = local / 'DekkoTools'
-    with ExitStack() as stack:
-        for ancestor in (*reversed(local.parents), local):
-            stack.enter_context(security.api.opened(ancestor, directory=True))
+    with validate_known_roots(security.api, local, profile), ExitStack() as stack:
+        parent = local / 'DekkoTools'
         parent.mkdir(exist_ok=True)
         stack.enter_context(security.api.opened(parent, directory=True))
         return register_recovery_root(parent / 'Recovery')

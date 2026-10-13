@@ -65,3 +65,29 @@ def test_crash_reconciliation_never_replays(tmp_path, point, state):
         assert source.exists() == (state != 'stored')
     finally:
         journal.close()
+
+PURGE_SCRIPT = SCRIPT[:SCRIPT.index('    if point==\'after-native\'')] + '''
+    entry=journal.finish(pending.entry_id,pending.revision,'stored',guard.entry.stamp)
+journal.acknowledge(entry.entry_id,entry.revision)
+entry=journal.entries()[0]
+with adapter.hold_stored(entry) as guard:
+    pending=journal.begin(entry,'purge'); guard.entry=pending
+    if point=='purge-intent': os._exit(0)
+    guard.purge()
+    os._exit(0)
+'''
+
+
+@pytest.mark.parametrize('point,state', [('purge-intent', 'stored'), ('purge-disposition', 'uncertain')])
+def test_interrupted_purge_never_infers_deleted(tmp_path, point, state):
+    subprocess.run([sys.executable, '-c', PURGE_SCRIPT, str(tmp_path), point], check=True, timeout=20)
+    api = NativeRecoveryApi()
+    with api.opened(tmp_path / 'objects', directory=True) as handle:
+        stamp = api.stamp(handle)
+    root = RecoveryRoot(tmp_path / 'objects', stamp.volume_id, stamp.file_id)
+    journal = RecoveryJournal(root)
+    try:
+        service = RecoveryService(WindowsRecoveryAdapter(root, lambda: StoragePolicy(windows=True)), journal)
+        assert service.reconcile()[0].state == state
+    finally:
+        journal.close()

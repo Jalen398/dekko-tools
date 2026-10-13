@@ -13,6 +13,7 @@ class RecoveryBridge(QObject):
         super().__init__(parent)
         self.storage, self.coordinator, self.worker = storage, coordinator, worker
         self._model = RowModel(ROLES, self)
+        self._result_model = RowModel(('path', 'status', 'reason', 'sizeText'), self)
         self._confirmation_model = RowModel(ROLES, self)
         self._entries, self._checked = (), set()
         self._search = ''
@@ -32,6 +33,10 @@ class RecoveryBridge(QObject):
     @Property(QObject, constant=True)
     def model(self):
         return self._model
+
+    @Property(QObject, constant=True)
+    def resultModel(self):
+        return self._result_model
 
     @Property(QObject, constant=True)
     def confirmationModel(self):
@@ -102,6 +107,11 @@ class RecoveryBridge(QObject):
             self._purge_acknowledged = False
             ids, revision = tuple(sorted(self._checked)), self._revision
             self._submit('prepare', lambda service, cancel, emit: service.prepare_entries('purge', ids, revision))
+
+    def _results(self, outcomes):
+        self._result_model.replace(tuple(dict(path=str(o.original) if o.original else o.entry_id,
+                                             status=o.status, reason=o.reason,
+                                             sizeText=size_text(o.logical_bytes)) for o in outcomes))
 
     def _row(self, entry):
         return dict(entryId=entry.entry_id, name=entry.original.name, path=str(entry.original),
@@ -240,6 +250,7 @@ class RecoveryBridge(QObject):
         self._job = None
         if kind == 'prepare' and not cancelled:
             self._intent = result
+            self._results(result.skipped)
             self._purge_acknowledged = False
             self._confirmation_model.replace(tuple(self._row(e) for e in result.entries))
             self._state = 'CONFIRM'
@@ -254,10 +265,14 @@ class RecoveryBridge(QObject):
             self._notice = 'Recovery refreshed. Select files to restore; acknowledge results before permanent deletion.'
         elif kind == 'execute':
             outcomes, entries = result
+            self._results(outcomes)
             self._apply_entries(entries)
             self.storage.invalidateAfterRecovery()
             counts = {status: sum(o.status == status for o in outcomes) for status in sorted({o.status for o in outcomes})}
-            self._notice = ', '.join(f'{n} {status}' for status, n in counts.items()) + '. Review Recovery before continuing.'
+            deleted = sum(o.logical_bytes for o in outcomes if o.status == 'deleted')
+            self._notice = ', '.join(f'{n} {status}' for status, n in counts.items())
+            self._notice += f'. Logical bytes deleted: {size_text(deleted)}. Review Recovery before continuing.'
+            self._progress = f'{len(outcomes)} files accounted for'
         self._state = 'READY'
         self._release()
         self.changed.emit()

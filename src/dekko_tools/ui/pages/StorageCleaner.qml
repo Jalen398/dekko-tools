@@ -21,6 +21,7 @@ ColumnLayout {
         ActionButton { text: "Recovery"; primary: storage.viewId === "recovery"; onClicked: storage.setView("recovery") }
     }
     RecoveryConfirmation { Layout.fillWidth: true; recovery: page.recovery }
+    RecoveryResults { Layout.fillWidth: true; recovery: page.recovery }
     Recovery { Layout.fillWidth: true; visible: storage.viewId === "recovery"; recovery: page.recovery }
     InstalledApps { Layout.fillWidth: true; visible: storage.viewId === "apps"; apps: page.apps }
     ColumnLayout {

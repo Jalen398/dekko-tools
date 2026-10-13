@@ -72,6 +72,7 @@ class RecoveryOutcome:
     status: str
     reason: str
     logical_bytes: int
+    original: Path | None = None
 
 
 @dataclass(frozen=True)
