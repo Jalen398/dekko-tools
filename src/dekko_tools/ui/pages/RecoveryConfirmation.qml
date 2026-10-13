@@ -15,6 +15,7 @@ Rectangle {
             Layout.fillWidth: true; wrapMode: Text.Wrap; color: "#e9c88c"
             text: recovery.action === "purge" ? "These files will not go to the Recycle Bin and cannot be restored by Dekko. Deletion is not secure erasure; logical bytes deleted may differ from space reclaimed." : recovery.action === "move" ? "Files remain on this drive and still use storage. You can restore them from Recovery." : "Restore to the original location only. Existing files will never be overwritten."
         }
+        Text { Layout.fillWidth: true; wrapMode: Text.Wrap; color: "#edf5ff"; text: recovery.confirmationCount + " files · " + recovery.confirmationBytesText }
         ListView {
             Layout.fillWidth: true; Layout.fillHeight: true; model: recovery.confirmationModel; clip: true
             ScrollBar.vertical: ScrollBar { }
@@ -23,13 +24,15 @@ Rectangle {
         CheckBox {
             objectName: "purgeAcknowledgment"
             visible: recovery.action === "purge"
+            Layout.fillWidth: true
+            contentItem: Text { text: parent.text; color: "#edf5ff"; wrapMode: Text.Wrap; leftPadding: 32; verticalAlignment: Text.AlignVCenter }
             text: "I understand these files will be permanently deleted."
             checked: recovery.purgeAcknowledged; palette.windowText: "#edf5ff"
             onClicked: recovery.setPurgeAcknowledged(checked)
         }
         Flow {
             Layout.fillWidth: true; spacing: 10
-            ActionButton { text: recovery.action === "purge" ? "Permanently delete " + recovery.confirmationCount + " files" : recovery.action === "move" ? "Move to Recovery" : "Restore files"; enabled: recovery.action !== "purge" || recovery.purgeAcknowledged; onClicked: recovery.confirm() }
+            ActionButton { implicitWidth: Math.min(320, parent.width); implicitHeight: 50; contentItem: Text { text: parent.text; color: "#edf5ff"; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter } text: recovery.action === "purge" ? "Permanently delete " + recovery.confirmationCount + " files" : recovery.action === "move" ? "Move to Recovery" : "Restore files"; enabled: recovery.action !== "purge" || recovery.purgeAcknowledged; onClicked: recovery.confirm() }
             ActionButton { text: "Cancel"; onClicked: recovery.cancel() }
         }
     }

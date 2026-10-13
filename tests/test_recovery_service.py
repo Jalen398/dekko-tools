@@ -168,3 +168,48 @@ def test_purge_requires_prior_result_acknowledgment(setup):
     journal.acknowledge(entry.entry_id, entry.revision)
     intent = service.prepare_entries('purge', (entry.entry_id,), 3)
     assert intent.action == 'purge'
+
+
+def test_restore_result_commit_failure_retains_action_across_restart(setup, monkeypatch):
+    service, adapter, journal, snapshot, review = setup
+    service.execute(service.prepare_move(snapshot, review, 1), Event(), lambda p: None)
+    entry = journal.entries()[0]
+    intent = service.prepare_entries('restore', (entry.entry_id,), 2)
+    finish = journal.finish
+    def fail_once(key, revision, state, stamp=None):
+        if state == 'restored':
+            raise OSError('transient disk full')
+        return finish(key, revision, state, stamp)
+    monkeypatch.setattr(journal, 'finish', fail_once)
+    assert service.execute(intent, Event(), lambda p: None)[0].status == 'uncertain'
+    monkeypatch.setattr(journal, 'finish', finish)
+    adapter.presence = (True, False)
+    reopened = RecoveryJournal(adapter.root)
+    try:
+        recovered = RecoveryService(adapter, reopened).reconcile()
+        assert recovered[0].state == 'restored'
+    finally:
+        reopened.close()
+
+
+def test_transient_observation_failure_does_not_lose_restore_action(setup):
+    service, adapter, journal, snapshot, review = setup
+    service.execute(service.prepare_move(snapshot, review, 1), Event(), lambda p: None)
+    entry = journal.entries()[0]
+    journal.begin(entry, 'restore')
+    adapter.presence = (None, None)
+    assert service.reconcile()[0].state == 'uncertain'
+    adapter.presence = (True, False)
+    assert service.reconcile()[0].state == 'restored'
+
+
+def test_uncertain_purge_cannot_be_reclassified_as_restored(setup):
+    service, adapter, journal, _, _ = setup
+    pending = journal.begin(adapter.entry, 'move')
+    stored = journal.finish(pending.entry_id, pending.revision, 'stored')
+    journal.acknowledge(stored.entry_id, stored.revision)
+    journal.begin(journal.entries()[0], 'purge')
+    adapter.presence = (None, None)
+    assert service.reconcile()[0].state == 'uncertain'
+    adapter.presence = (True, False)
+    assert service.reconcile()[0].state == 'uncertain'

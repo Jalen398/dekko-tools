@@ -71,6 +71,10 @@ class RecoveryBridge(QObject):
         return (self._ready and not self._closed and not self._job and not self._intent and bool(self._checked)
                 and not self.coordinator.busy and not self.coordinator.mutations_blocked)
 
+    @Property(str, notify=changed)
+    def confirmationBytesText(self):
+        return size_text(sum(e.stamp.size for e in self._intent.entries)) if self._intent else size_text(0)
+
     @Property(int, notify=changed)
     def confirmationCount(self):
         return len(self._intent.entries) if self._intent else 0

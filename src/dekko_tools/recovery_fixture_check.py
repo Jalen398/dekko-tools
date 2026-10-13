@@ -13,7 +13,7 @@ from .services.storage_models import StorageNode, StorageSnapshot, StorageReview
 
 def run_fixture_check():
     with TemporaryDirectory(prefix='Dekko-owned-recovery-check-') as temporary:
-        base = Path(temporary)
+        base = Path(temporary).resolve()
         root = register_recovery_root(base / 'private')
         source = base / 'original.txt'
         unchecked = base / 'unchecked.txt'

@@ -22,6 +22,9 @@ def encode(entry):
 
 def decode(text):
     data = json.loads(text)
+    if 'pending_action' not in data:
+        state = data.get('state', '')
+        data['pending_action'] = state.removeprefix('preparing-') if state.startswith('preparing-') else None
     data['original'] = Path(data['original'])
     data['root'] = RecoveryRoot(Path(data['root']['path']), data['root']['volume_id'], data['root']['file_id'])
     data['stamp'] = FileStamp(**data['stamp'])
@@ -86,7 +89,7 @@ class RecoveryJournal:
                     raise ValueError('Move intent already exists')
             elif current != entry or entry.state != 'stored' or (action == 'purge' and not entry.acknowledged):
                 raise ValueError('Stale or unavailable recovery entry')
-            pending = replace(entry, state='preparing-' + action, revision=entry.revision + 1)
+            pending = replace(entry, state='preparing-' + action, pending_action=action, revision=entry.revision + 1)
             self._write(pending)
             self.db.commit()
             return pending
@@ -102,7 +105,8 @@ class RecoveryJournal:
                     or state not in _FINISH.get(current.state, ())):
                 raise ValueError('Invalid recovery transition')
             result = replace(current, state=state, revision=current.revision + 1,
-                             stamp=stamp or current.stamp)
+                             stamp=stamp or current.stamp,
+                             pending_action=current.pending_action if state in {'uncertain', 'conflict'} else None)
             self._write(result)
             self.db.commit()
             return result

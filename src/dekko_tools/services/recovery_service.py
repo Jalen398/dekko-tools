@@ -134,7 +134,7 @@ class RecoveryService:
             state = 'uncertain'
             if original is False and payload is True:
                 state = 'stored'
-            elif original is True and payload is False and entry.state in {'preparing-move', 'preparing-restore'}:
+            elif original is True and payload is False and entry.pending_action in {'move', 'restore'}:
                 state = 'restored'
             if state != entry.state:
                 self.journal.finish(entry.entry_id, entry.revision, state)

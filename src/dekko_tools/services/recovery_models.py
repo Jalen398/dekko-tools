@@ -56,9 +56,11 @@ class RecoveryEntry:
     state: str
     revision: int
     acknowledged: bool = False
+    pending_action: str | None = None
 
     def __post_init__(self):
-        if (type(self.revision) is not int or type(self.acknowledged) is not bool or not self.ancestors
+        if (self.pending_action not in {None, 'move', 'restore', 'purge'}
+                or type(self.revision) is not int or type(self.acknowledged) is not bool or not self.ancestors
                 or UUID(self.entry_id).hex != self.entry_id or self.payload_name != self.entry_id + '.payload'
                 or not self.original.is_absolute() or self.state not in STATES or self.revision < 0):
             raise ValueError('Invalid recovery entry')
