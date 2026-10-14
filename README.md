@@ -37,15 +37,26 @@ Large Files now uses the application-owned file-scan coordinator, sharing admiss
 
 Open **PC Tools → Storage Cleaner**. **Files & Folders** offers **Discover drives** (ready fixed drives selected, removable drives opt-in) or **Choose folder**. Review the targets, then scan. Roots and folders sort largest first. Double-click a folder or press Enter to browse; check a folder, then uncheck any files/subfolders to keep. Space toggles the current eligible row. **Review selected files** shows the exact snapshot paths and integer byte sizes, updating when the selection changes.
 
-Folder cleanup is **preview only**: nothing is deleted or recycled. Parent selection covers only eligible observed files, never new or excluded contents. Skips and bounds produce partial totals labeled **at least**. Protected locations cannot be selected; links/cloud placeholders are skipped. Logical totals count hard-linked directory entries and do not predict freed space. The shared bounds are 100,000 nodes, one million inspected entries and 10,000 pending directories. Navigation and selection wait for the current projection; telemetry stays independent.
+Files can be moved into managed Recovery after an exact confirmation. Parent selection covers only eligible observed files, never new or excluded contents. Skips and bounds produce partial totals labeled **at least**. Protected locations cannot be selected; links/cloud placeholders are skipped. Logical totals count hard-linked directory entries and do not predict freed space. The shared bounds are 100,000 nodes, one million inspected entries and 10,000 pending directories. Navigation and selection wait for the current projection; telemetry stays independent.
 
 **Apps** lists registered installed applications largest first, with search and estimated sizes (unknown sizes last). Details and confirmation distinguish version, installation scope, source and registration identity. **Uninstall…** opens a confirmation, then the Windows installed-apps page; choose the named installation there and complete or cancel its normal uninstaller. Return to Dekko and select **Installer finished / cancelled — verify**. Dekko rechecks the registration before reporting removal; closing the launcher alone is not success. File scans are blocked while that flow is active. Closing Dekko leaves a generic unfinished-flow marker for acknowledgement next time and never restarts uninstalling.
 
 **Last-opened dates currently show Unknown.** No validated native history provider is enabled. App-specific icons, direct MSI launching, and freed-space measurement remain deferred; the view uses a generic app icon. Portable apps and launcher-managed games may not appear. Nothing executes registry uninstall command strings or removes application directories directly.
 
+### Clear storage with Recovery
+
+1. Scan and select files, then choose **Prepare move to Recovery** and review the exact list.
+2. Confirm **Move to Recovery**. Files stay on the same drive and still use storage.
+3. Open **Recovery** to restore files to their original locations without overwriting anything.
+4. To reclaim storage, acknowledge the move results, check the desired Recovery entries, choose **Review permanent deletion**, tick the separate acknowledgment and confirm the exact file count. This bypasses the Recycle Bin and cannot be undone by Dekko.
+
+This first version supports only your profile's local fixed NTFS volume. Other drives can be inspected but cannot be cleaned. Changed, protected, linked or locked files are skipped. Per-file results identify skipped, failed and unstarted items. Cancellation stops after the current file; closing waits for the journal and active file operation to settle.
+
+Original locations persist only in the protected local recovery journal. Do not manually remove the Recovery directory or journal while it contains files you may need to restore. There is no automatic expiry or empty-on-exit behavior. See [Recovery validation and remaining limits](docs/windows-managed-recovery-validation.md).
+
 ## Not implemented yet
 
-Defender integration remains a clearly labeled roadmap page. Ping, packet-loss monitoring, persisted connection history, startup registration and editable scan exclusions remain pending. No file deletion or security-scan actions are enabled; app removal uses the explicit Windows handoff described above. Messenger Sender and Minecraft are independent reserved workspaces. The existing Messenger Sender has not been rebuilt or imported.
+Defender integration remains a clearly labeled roadmap page. Ping, packet-loss monitoring, persisted connection history, startup registration and editable scan exclusions remain pending. Security scanning is not enabled; permanent file deletion is limited to separately confirmed Recovery entries, and app removal uses the Windows handoff described above. Messenger Sender and Minecraft are independent reserved workspaces. The existing Messenger Sender has not been rebuilt or imported.
 
 ## Run on Windows
 
@@ -76,17 +87,17 @@ On Linux, use `.venv/bin/python` and `QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND
 
 ## Windows packaging
 
-The **Build Windows preview** GitHub Actions workflow runs on relevant pull-request changes and supports manual dispatch. It tests the source, packages a windowed executable, and smoke-tests startup before uploading the preview. Its artifact is a folder containing `DekkoTools.exe` and its dependencies; keep them together. Packaging is not yet verified on a clean Windows machine. No release installer, code signature or automatic updater is claimed.
+The **Build Windows preview** GitHub Actions workflow runs on relevant pull-request changes and supports manual dispatch. It tests the source, packages a windowed executable, runs disposable recovery fixtures inside the packaged executable, and smoke-tests startup before uploading the preview. Its artifact is a folder containing `DekkoTools.exe` and its dependencies; keep them together. Packaging is not yet verified on a clean Windows machine. No release installer, code signature or automatic updater is claimed.
 
 ### Download the latest Windows preview
 
-1. Sign in to GitHub and open the [verified preview artifact](https://github.com/Jalen398/dekko-tools/actions/runs/38131941785/artifacts/11698664467) (about 266 MB).
+1. Sign in to GitHub and open the [verified preview artifact](https://github.com/Jalen398/dekko-tools/actions/runs/38373313848/artifacts/11799573334) (about 267 MB).
 2. Download and **extract the entire ZIP** to a folder you control.
 3. Open `DekkoTools.exe` inside the extracted folder. Keep its `_internal` directory beside it; do not run the executable from inside the ZIP.
 
-This artifact was built from `b71622d8b6ad01234be5dbfb740d7e24f831ca81` and expires on October 25, 2026. Source code and the rebuild workflow remain in this repository. The preview includes Dashboard, Network, Settings, Large Files, Duplicate Finder and the Storage Cleaner Files & Folders / Apps views; roadmap pages identify unfinished modules. It is unsigned and has no installer. Do not disable Windows security protections to launch it.
+This artifact was built from `13a0cce4c687886027f4a53f4a437e30a8584df4` and expires on October 27, 2026. Source code and the rebuild workflow remain in this repository. The preview includes Dashboard, Network, Settings, Large Files, Duplicate Finder and the Storage Cleaner Files & Folders / Apps / Recovery views; roadmap pages identify unfinished modules. It is unsigned and has no installer. Do not disable Windows security protections to launch it.
 
-Windows CI passed 202 tests (2 platform skips), built the bundle, and verified ten seconds of offscreen startup. This does not establish interactive or clean-machine compatibility. See the [remaining Windows checks](docs/windows-validation.md).
+Windows CI passed 295 tests (2 platform skips), built the bundle, ran generated recovery/deletion/partial-cancellation/shutdown fixtures inside the packaged executable, and verified ten seconds of offscreen startup. This does not establish interactive or clean-machine compatibility. See the [remaining Windows checks](docs/windows-validation.md).
 
 ### Window size and startup
 
