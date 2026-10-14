@@ -1,16 +1,22 @@
 """Qt composition root. Python services stay independent of QML presentation."""
 import logging
+import os
 import sys
 from dataclasses import asdict, replace
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 from platformdirs import user_config_path, user_log_path
-from PySide6.QtCore import Property, QMetaObject, QObject, QTimer, QUrl, Signal, Slot
+from PySide6.QtCore import Property, QEvent, QMetaObject, QObject, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import QGuiApplication, QIcon
 from PySide6.QtQml import QQmlApplicationEngine
 
 from .bridge.file_tools import FileToolsBridge
+from .bridge.apps import AppsBridge
+from .bridge.storage import StorageBridge
+from .bridge.recovery import RecoveryBridge
+from .core.recovery_worker import RecoveryWorker
+from .services.recovery_runtime import recovery_session
 from .bridge.duplicates import DuplicatesBridge
 from .core.config import load_settings, save_settings
 from .core.navigation import Navigation
@@ -24,6 +30,7 @@ def qml_path():
 
 
 class Controller(QObject):
+    closeReady = Signal()
     changed = Signal()
     metricsChanged = Signal()
     settingsChanged = Signal()
@@ -37,6 +44,16 @@ class Controller(QObject):
         self.file_scans = FileScanCoordinator(self)
         self._file_tools = FileToolsBridge(self, settings_provider=lambda: self.settings, coordinator=self.file_scans)
         self._duplicate_tools = DuplicatesBridge(self, coordinator=self.file_scans, settings_provider=lambda: self.settings)
+        self._storage_tools = StorageBridge(self, coordinator=self.file_scans, settings_provider=lambda: self.settings)
+        self._apps_tools = AppsBridge(self, coordinator=self.file_scans,
+                                      marker_path=self.config_path.parent / 'uninstall-pending')
+        self._recovery_worker = RecoveryWorker(lambda: recovery_session(self._storage_tools.policy_factory), self)
+        self._recovery_tools = RecoveryBridge(self._storage_tools, self.file_scans, self._recovery_worker, self)
+        self._close_timer = QTimer(self)
+        self._close_timer.setInterval(50)
+        self._close_timer.timeout.connect(self._finish_close)
+        self._quit_requested = False
+        self._stopped = False
         self._metrics = {}
         self._history = []
         self._adapters = []
@@ -56,8 +73,23 @@ class Controller(QObject):
         if warning:
             self.record(warning)
         if start:
+            if os.name == 'nt':
+                self.file_scans.set_recovery_block('recovery', True)
+                self._recovery_tools.refresh()
             self._timer.start()
             self.refresh()
+
+    @Property(QObject, constant=True)
+    def recoveryTools(self):
+        return self._recovery_tools
+
+    @Property(QObject, constant=True)
+    def storageTools(self):
+        return self._storage_tools
+
+    @Property(QObject, constant=True)
+    def appsTools(self):
+        return self._apps_tools
 
     @Property(QObject, constant=True)
     def fileTools(self):
@@ -211,12 +243,40 @@ class Controller(QObject):
             if not self._activity or self._activity[0]['message'] != 'Telemetry temporarily unavailable.':
                 self.record('Telemetry temporarily unavailable.')
 
+    @Slot(result=bool)
+    def requestClose(self):
+        if self._recovery_tools.request_close():
+            return True
+        self._close_timer.start()
+        return False
+
+    def _finish_close(self):
+        if self._recovery_tools.request_close():
+            self._close_timer.stop()
+            self.closeReady.emit()
+            if self._quit_requested:
+                QGuiApplication.quit()
+
+    def eventFilter(self, watched, event):
+        if event.type() == QEvent.Quit:
+            self._quit_requested = True
+            if not self.requestClose():
+                return True
+        return super().eventFilter(watched, event)
+
     @Slot()
     def shutdown(self):
+        if self._stopped:
+            return
+        self._stopped = True
+        self._close_timer.stop()
+        self._recovery_tools.shutdown()
         self._timer.stop()
         self.tasks.shutdown()
         self._file_tools.shutdown()
         self._duplicate_tools.shutdown()
+        self._storage_tools.shutdown()
+        self._apps_tools.shutdown()
         self.file_scans.shutdown()
 
 
@@ -247,5 +307,6 @@ def main():
         controller.shutdown()
         return 1
     QMetaObject.invokeMethod(engine.rootObjects()[0], 'showIntro')
+    app.installEventFilter(controller)
     app.aboutToQuit.connect(controller.shutdown)
     return app.exec()
