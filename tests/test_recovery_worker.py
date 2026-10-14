@@ -53,3 +53,32 @@ def test_terminal_delivery_allows_immediate_next_operation(qtbot):
         qtbot.waitUntil(lambda: len(seen) == 20)
     finally:
         worker.shutdown()
+
+
+@pytest.mark.parametrize('fail', [False, True])
+def test_terminal_signal_releases_admission_before_delivery(qtbot, fail):
+    from PySide6.QtCore import Qt
+    worker = RecoveryWorker(object())
+    delivered, next_done = Event(), Event()
+    errors = []
+    def terminal(*args):
+        if delivered.is_set():
+            return
+        try:
+            worker.submit(lambda *args: next_done.set())
+        except RuntimeError as error:
+            errors.append(str(error))
+        delivered.set()
+    signal = worker.failed if fail else worker.finished
+    signal.connect(terminal, Qt.DirectConnection)
+    def first(*args):
+        if fail:
+            raise OSError('fixture failure')
+    try:
+        worker.submit(first)
+        qtbot.waitUntil(delivered.is_set)
+        signal.disconnect(terminal)
+        assert not errors
+        qtbot.waitUntil(next_done.is_set)
+    finally:
+        worker.shutdown()

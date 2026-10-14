@@ -70,19 +70,24 @@ class RecoveryWorker(QObject):
                     def emit(value):
                         with self._lock:
                             self._latest = (task, value)
+                    failure = None
                     try:
                         if service is None:
                             context = self._source() if callable(self._source) else nullcontext(self._source)
                             service = stack.enter_context(context)
                         result = operation(service, cancel, emit)
                     except Exception:
-                        self.failed.emit(task, 'Recovery unavailable. Files may need review; no operation will be retried automatically.')
-                    else:
-                        self.finished.emit(task, result)
+                        failure = 'Recovery unavailable. Files may need review; no operation will be retried automatically.'
                     finally:
                         with self._lock:
                             self._active = False
                             self._latest = None
-                        self.idle.emit()
+                    # Release admission before receivers can submit the next job.
+                    # Never clear the flag again after publishing this result.
+                    if failure is not None:
+                        self.failed.emit(task, failure)
+                    else:
+                        self.finished.emit(task, result)
+                    self.idle.emit()
         finally:
             self.idle.emit()
