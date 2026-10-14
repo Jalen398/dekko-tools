@@ -111,3 +111,16 @@ def test_roots_are_largest_first(tmp_path):
     r = scan_storage('id', StorageQuery((small, large)), StoragePolicy(), Event(), lambda e: True)
     nodes = {n.id: n for n in r.nodes}
     assert [nodes[i].path for i in r.roots] == [large, small]
+
+
+def test_default_queue_does_not_stop_wide_folder_scan(tmp_path):
+    # A wide directory must fit within the existing 100,000-node budget,
+    # even when it exceeds the former independent 10,000-pending limit.
+    for i in range(10_001):
+        (tmp_path / str(i)).mkdir()
+    (tmp_path / '0' / 'payload').write_bytes(b'abc')
+    result = scan(tmp_path)
+    assert result.outcome == 'COMPLETE'
+    assert result.nodes[0].logical_bytes == 3
+    assert result.nodes[0].file_count == 1
+    assert result.nodes[0].complete

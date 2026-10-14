@@ -12,7 +12,11 @@ from .storage_models import StorageNode, StorageProgress, StorageSnapshot
 
 
 def scan_storage(task_id, query, policy, cancel, emit, *, max_nodes=100_000,
-                 max_inspected=1_000_000, max_pending=10_000):
+                 max_inspected=1_000_000, max_pending=None):
+    # Pending directories already occupy retained nodes. Use the same budget
+    # by default so a wide tree does not stop before those nodes are visited.
+    if max_pending is None:
+        max_pending = max_nodes
     if min(max_nodes, max_inspected, max_pending) < 1:
         raise ValueError('Positive scan bounds required')
     started = time.monotonic()
