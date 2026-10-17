@@ -91,6 +91,24 @@ def run_check(channel="msedge"):
             assert [r.status for r in results] == ["uncertain", "not started"]
             assert page.evaluate("window.sends") == 1
             adapter.submit_once = original_submit
+            # Changes after preparation must produce zero clicks, even if text matches.
+            mutations = (
+                "history.pushState({}, '', '/t/2')",
+                "document.querySelector('[role=textbox]').outerHTML = '<div role=\"textbox\" contenteditable=\"true\">reviewed</div>'",
+                "document.querySelector('[aria-label=Send]').outerHTML = '<button aria-label=\"Send\" onclick=\"window.sends=99\">Send</button>'",
+                "const transfer = new DataTransfer(); transfer.items.add(new File(['other'], 'other.png', {type:'image/png'})); document.getElementById('upload').files = transfer.files;",
+                "document.getElementById('preview').appendChild(document.querySelector('[aria-label=\"Remove attachment\"]').cloneNode())",
+            )
+            for mutation in mutations:
+                adapter.prepare(chat, "reviewed", image, cancel)
+                page.evaluate("() => {" + mutation + "}")
+                try:
+                    adapter.submit_once(chat)
+                except ValueError:
+                    pass
+                else:
+                    raise AssertionError("Changed prepared conversation/payload admitted")
+                assert page.evaluate("window.sends || 0") == 0
             # Existing drafts and ambiguous composers are rejected before any click.
             for html in (
                 HTML.replace('contenteditable="true"></div>', 'contenteditable="true">existing draft</div>'),

@@ -1,9 +1,11 @@
 """Edge automation adapted from the user's sender.py; owned by one worker."""
 
 import time
+from hashlib import sha256
 from urllib.parse import urlsplit
 from .messenger_models import normalize_chat
 from . import messenger_selectors as dom
+from .messenger_submission import CAPTURE, GUARDED_SUBMIT
 
 
 class MessengerBrowser:
@@ -12,7 +14,7 @@ class MessengerBrowser:
         self.playwright = self.context = self.page = None
         self._prepared = None
         self._had_attachment = False
-        self._expected_message = ""
+        self._prepared_state = None
 
     def open(self, cancel):
         self._check_cancel(cancel)
@@ -117,8 +119,17 @@ class MessengerBrowser:
     def _send_control(self):
         return dom.send_control(self._scope())
 
-    def prepare(self, chat, message, attachment, cancel):
+    def _discard_prepared(self):
+        state, self._prepared_state = self._prepared_state, None
         self._prepared = None
+        if state is not None:
+            try:
+                state.dispose()
+            except Exception:
+                pass
+
+    def prepare(self, chat, message, attachment, cancel):
+        self._discard_prepared()
         self._check_cancel(cancel)
         page = self._page()
         page.goto(chat.url, wait_until="domcontentloaded", timeout=30000)
@@ -153,24 +164,32 @@ class MessengerBrowser:
                 page.wait_for_timeout(250)
         self._check_cancel(cancel)
         self._verify(chat)
-        self._send_control()
-        self._expected_message = message
+        scope = self._scope()
+        expected_href = page.url
+        self._verify(chat)
+        self._prepared_state = page.evaluate_handle(
+            CAPTURE,
+            [
+                dom.composer(scope).element_handle(),
+                self._send_control().element_handle(),
+                dom.composer_region(scope).element_handle(),
+                dom.attachment_input(scope).element_handle() if attachment else None,
+                dict(href=expected_href, message=message, image=attachment is not None,
+                     digest=sha256(attachment.data).hexdigest() if attachment else ""),
+            ],
+        )
         self._prepared = chat.key
 
     def submit_once(self, chat):
-        if self._prepared != chat.key:
+        if self._prepared != chat.key or self._prepared_state is None:
             raise ValueError("Conversation was not prepared or was already attempted.")
         self._prepared = None
-        self._verify(chat)
-        self._validate_payload()
-        self._send_control().click(timeout=5000)
-
-    def _validate_payload(self):
-        scope = self._scope()
-        if dom.composer(scope).inner_text() != self._expected_message:
-            raise ValueError("Draft changed after review. Nothing was sent.")
-        if self._had_attachment != dom.attachment_ready(scope):
-            raise ValueError("Attachment changed or is not ready.")
+        try:
+            self._verify(chat)
+            if not self._prepared_state.evaluate(GUARDED_SUBMIT):
+                raise ValueError("Prepared conversation or reviewed payload changed. Nothing was sent.")
+        finally:
+            self._discard_prepared()
 
     def observe_submission(self, chat, cancel):
         deadline, stable = time.monotonic() + 25, 0
@@ -186,6 +205,7 @@ class MessengerBrowser:
         return False
 
     def close(self):
+        self._discard_prepared()
         try:
             if self.context:
                 self.context.close()
