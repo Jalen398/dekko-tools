@@ -1,7 +1,7 @@
 # Messenger Sender integration
 
 Date: 2026-10-15
-Status: conversational design approved; written specification ready for review.
+Status: written specification approved by the user on October 17, 2026.
 Source: user-uploaded sender.py, October 14, 2026.
 Branch: feature/messenger-sender, based on the verified storage-cleanup fixes.
 
