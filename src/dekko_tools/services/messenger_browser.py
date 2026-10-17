@@ -12,6 +12,7 @@ class MessengerBrowser:
         self.playwright = self.context = self.page = None
         self._prepared = None
         self._had_attachment = False
+        self._expected_message = ""
 
     def open(self, cancel):
         self._check_cancel(cancel)
@@ -148,6 +149,7 @@ class MessengerBrowser:
         self._check_cancel(cancel)
         self._verify(chat)
         self._send_control()
+        self._expected_message = message
         self._prepared = chat.key
 
     def submit_once(self, chat):
@@ -155,7 +157,15 @@ class MessengerBrowser:
             raise ValueError("Conversation was not prepared or was already attempted.")
         self._prepared = None
         self._verify(chat)
+        self._validate_payload()
         self._send_control().click(timeout=5000)
+
+    def _validate_payload(self):
+        scope = self._scope()
+        if dom.composer(scope).inner_text() != self._expected_message:
+            raise ValueError("Draft changed after review. Nothing was sent.")
+        if self._had_attachment != dom.attachment_ready(scope):
+            raise ValueError("Attachment changed or is not ready.")
 
     def observe_submission(self, chat, cancel):
         deadline, stable = time.monotonic() + 25, 0

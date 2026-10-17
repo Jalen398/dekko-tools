@@ -26,6 +26,13 @@ document.getElementById('upload').onchange = () => {
 </script></body></html>"""
 
 
+def fixture_handler(html):
+    def handle(route, request=None):
+        route.fulfill(status=200, content_type="text/html", body=html)
+
+    return handle
+
+
 def run_check(channel="msedge"):
     from playwright.sync_api import sync_playwright
 
@@ -66,14 +73,14 @@ def run_check(channel="msedge"):
             for html in (
                 HTML.replace('contenteditable="true"></div>', 'contenteditable="true">existing draft</div>'),
                 HTML.replace(
-                    '<input type="file"',
-                    '<div role="textbox" contenteditable="true"></div><input type="file"',
+                    '<input id="upload" type="file"',
+                    '<div role="textbox" contenteditable="true"></div><input id="upload" type="file"',
                 ),
             ):
                 page.unroute("**/*")
                 page.route(
                     "**/*",
-                    lambda route, html=html: route.fulfill(status=200, content_type="text/html", body=html),
+                    fixture_handler(html),
                 )
                 try:
                     adapter.prepare(chat, "new", None, cancel)
