@@ -89,3 +89,24 @@ def test_cancel_after_click_still_observes_and_stops_next():
     service = MessengerService(browser)
     results = service.execute(reviewed(service), cancel, lambda r: None)
     assert [r.status for r in results] == ["submitted", "not started"]
+
+
+@pytest.mark.parametrize("kind", ["missing", "empty", "oversized", "invalid"])
+def test_invalid_attachment_rejected(tmp_path, kind):
+    from dekko_tools.services.messenger_service import MAX_IMAGE_BYTES
+
+    path = tmp_path / "image.png"
+    if kind != "missing":
+        with path.open("wb") as stream:
+            if kind == "oversized":
+                stream.truncate(MAX_IMAGE_BYTES + 1)
+            elif kind == "invalid":
+                stream.write(b"not an image")
+    with pytest.raises((OSError, ValueError)):
+        load_attachment(path)
+
+
+@pytest.mark.parametrize("chats,message", [((), "hello"), ((normalize_chat("https://messenger.com/t/1", "one"),), "  ")])
+def test_empty_review_rejected(chats, message):
+    with pytest.raises(ValueError):
+        MessengerService(None).review(chats, message, None, 0)

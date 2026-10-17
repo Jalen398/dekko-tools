@@ -18,6 +18,7 @@ class MessengerBridge(QObject):
         self._attachment = self._review = self._job = None
         self._revision = 0
         self._closed = False
+        self._cancelled = False
         self._notice = "Open Messenger, sign in in Edge, then load chats. Select only the conversations you intend to message."
         self._state = "READY"
         self._results = {}
@@ -112,6 +113,7 @@ class MessengerBridge(QObject):
         if self.busy or self._closed:
             return
         try:
+            self._cancelled = False
             self._job = (self.worker.submit(operation), kind)
             self._state = "SENDING" if kind == "send" else "WORKING"
         except RuntimeError:
@@ -210,6 +212,8 @@ class MessengerBridge(QObject):
 
     @Slot()
     def cancel(self):
+        self._cancelled = True
+        self._invalidate()
         self.worker.cancel()
         self._notice = "Stopping remaining chats; an attempted message cannot be retracted."
         self.changed.emit()
@@ -237,6 +241,10 @@ class MessengerBridge(QObject):
         kind = self._job[1]
         self._job = None
         self._state = "READY"
+        if kind != "send" and (self._cancelled or self._closed):
+            self._notice = "Operation stopped. Review any changes in Edge before continuing."
+            self.changed.emit()
+            return
         if kind == "discover":
             self._merge(result)
             self._notice = f"{len(self._chats)} chats listed. Discovery may be partial; group membership is not verified."

@@ -54,3 +54,19 @@ def test_new_selection_does_not_reuse_old_review(qtbot):
     previous = b._job
     b.confirmSend()
     assert b._job == previous
+
+
+def test_cancelled_review_result_cannot_reappear(qtbot):
+    from dekko_tools.services.messenger_service import MessengerService
+
+    b = MessengerBridge(Worker())
+    chat = normalize_chat("https://messenger.com/t/1", "one")
+    b._merge((chat,))
+    b.setChecked(chat.key, True)
+    b.setMessage("hello")
+    b.prepareReview()
+    review = MessengerService(None).review((chat,), "hello", None, b._revision)
+    b.cancel()
+    b._finished("job", review)
+    assert not b.reviewVisible
+    assert not b.busy

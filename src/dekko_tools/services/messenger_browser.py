@@ -48,6 +48,11 @@ class MessengerBrowser:
                 self.page.goto("https://www.messenger.com/", wait_until="domcontentloaded", timeout=30000)
             self.page.bring_to_front()
         except Exception:
+            if self.context:
+                try:
+                    self.context.close()
+                except Exception:
+                    pass
             self.context = self.page = None
             raise ValueError(
                 "Could not open Edge. Install Microsoft Edge, close any other Dekko Messenger window, then try again."

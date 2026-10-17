@@ -7,6 +7,7 @@ import base64
 from .services.messenger_browser import MessengerBrowser
 from .services.messenger_models import Attachment, normalize_chat
 from .services.messenger_service import MessengerService
+from .services import messenger_selectors as dom
 
 HTML = """<!doctype html><html><body>
 <a href="https://www.messenger.com/t/1">Fixture one</a>
@@ -57,6 +58,13 @@ def run_check(channel="msedge"):
                 pass
             else:
                 raise AssertionError("Repeated submission admitted")
+            # A message-history blob is never attachment readiness.
+            page.evaluate("""() => {
+                const img = document.createElement('img');
+                img.src = URL.createObjectURL(new Blob(['foreign']));
+                document.querySelector('main').prepend(img);
+            }""")
+            assert not dom.attachment_ready(adapter._scope())
             image = Attachment(
                 "fixture.png",
                 "image/png",
@@ -69,6 +77,20 @@ def run_check(channel="msedge"):
             results = service.execute(batch, cancel, lambda r: None)
             assert results[0].status == "submitted"
             assert page.evaluate("window.sends") == 1
+            # A timeout after the real fixture click never retries or advances.
+            original_submit = adapter.submit_once
+
+            def click_then_timeout(chat):
+                original_submit(chat)
+                raise TimeoutError("Synthetic timeout after click")
+
+            adapter.submit_once = click_then_timeout
+            second = normalize_chat("https://www.messenger.com/t/2", "Fixture two")
+            batch = service.review((chat, second), "timeout", None, 1)
+            results = service.execute(batch, cancel, lambda r: None)
+            assert [r.status for r in results] == ["uncertain", "not started"]
+            assert page.evaluate("window.sends") == 1
+            adapter.submit_once = original_submit
             # Existing drafts and ambiguous composers are rejected before any click.
             for html in (
                 HTML.replace('contenteditable="true"></div>', 'contenteditable="true">existing draft</div>'),
