@@ -7,7 +7,7 @@ name = "dekko-tools"
 version = "0.1.0"
 description = "A modular Windows control center"
 requires-python = ">=3.12"
-dependencies = ["PySide6>=6.8,<7", "psutil>=6,<8", "platformdirs>=4,<5"]
+dependencies = ["PySide6>=6.8,<7", "psutil>=6,<8", "platformdirs>=4,<5", "playwright==1.64.0"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10", "pytest-qt>=4,<5", "ruff>=0.11,<1"]

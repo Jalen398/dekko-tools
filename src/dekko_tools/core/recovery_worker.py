@@ -8,6 +8,7 @@ from PySide6.QtCore import QObject, Signal, QTimer
 
 
 class RecoveryWorker(QObject):
+    error_message = 'Recovery unavailable. Files may need review; no operation will be retried automatically.'
     progress = Signal(str, object)
     finished = Signal(str, object)
     failed = Signal(str, str)
@@ -77,7 +78,7 @@ class RecoveryWorker(QObject):
                             service = stack.enter_context(context)
                         result = operation(service, cancel, emit)
                     except Exception:
-                        failure = 'Recovery unavailable. Files may need review; no operation will be retried automatically.'
+                        failure = self.error_message
                     finally:
                         with self._lock:
                             self._active = False
