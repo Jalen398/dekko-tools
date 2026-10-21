@@ -5,7 +5,7 @@ from hashlib import sha256
 from urllib.parse import urlsplit
 from .messenger_models import normalize_chat
 from . import messenger_selectors as dom
-from .messenger_submission import CAPTURE, GUARDED_SUBMIT
+from .messenger_submission import CAPTURE, GUARDED_SUBMIT, SubmissionRejected
 
 
 class MessengerBrowser:
@@ -181,13 +181,17 @@ class MessengerBrowser:
         self._prepared = chat.key
 
     def submit_once(self, chat):
-        if self._prepared != chat.key or self._prepared_state is None:
-            raise ValueError("Conversation was not prepared or was already attempted.")
-        self._prepared = None
         try:
-            self._verify(chat)
+            if self._prepared != chat.key or self._prepared_state is None:
+                raise SubmissionRejected("Conversation was not prepared or was already attempted.")
+            self._prepared = None
+            try:
+                self._verify(chat)
+            except Exception as error:
+                # The guarded script has not been invoked, so no click is possible.
+                raise SubmissionRejected("Could not verify the prepared conversation.") from error
             if not self._prepared_state.evaluate(GUARDED_SUBMIT):
-                raise ValueError("Prepared conversation or reviewed payload changed. Nothing was sent.")
+                raise SubmissionRejected("Prepared conversation or reviewed payload changed. Nothing was sent.")
         finally:
             self._discard_prepared()
 

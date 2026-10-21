@@ -3,6 +3,7 @@
 from pathlib import Path
 from uuid import uuid4
 from .messenger_models import Attachment, Batch, SendResult, unique_chats
+from .messenger_submission import SubmissionRejected
 
 MAX_IMAGE_BYTES = 20 * 1024 * 1024
 
@@ -64,7 +65,11 @@ class MessengerService:
                         )
                     else:
                         attempted = True
-                        self.browser.submit_once(chat)
+                        try:
+                            self.browser.submit_once(chat)
+                        except SubmissionRejected:
+                            attempted = False
+                            raise
                         confirmed = self.browser.observe_submission(chat, cancel)
                         result = SendResult(
                             chat.key,
@@ -79,7 +84,7 @@ class MessengerService:
                         "uncertain" if attempted else "failed",
                         "Check this chat in Edge; no retry was attempted."
                         if attempted
-                        else "Could not safely prepare this chat. Check the conversation, draft and attachment in Edge.",
+                        else "Nothing was sent. Check the conversation, draft and attachment in Edge.",
                     )
                 stopped = result.status != "submitted"
             outcomes.append(result)

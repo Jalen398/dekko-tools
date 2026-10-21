@@ -5,6 +5,11 @@ checks and click. DOM dispatch can be ignored by the service; observation then
 reports uncertainty and never retries.
 """
 
+
+class SubmissionRejected(ValueError):
+    """Submission stopped with proof that the send control was never clicked."""
+
+
 MARKERS = '[aria-label*="Remove attachment"], [aria-label*="Remove photo"], [aria-label*="Remove image"]'
 
 CAPTURE = r'''async ([box, button, region, input, expected]) => {

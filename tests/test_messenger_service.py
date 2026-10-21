@@ -51,6 +51,50 @@ def test_failure_stops_without_retry(failure, status):
     assert sum(c[0] == "submit" for c in browser.calls) <= 1
 
 
+@pytest.mark.parametrize("failure", ["guard", "conversation", "unprepared", "timeout", "evaluation"])
+def test_browser_submission_boundary_classifies_and_stops_batch(tmp_path, monkeypatch, failure):
+    from types import SimpleNamespace
+    from dekko_tools.services.messenger_browser import MessengerBrowser
+
+    evaluations, prepared, disposed = [], [], []
+
+    class State:
+        def evaluate(self, script):
+            evaluations.append(script)
+            if failure == "timeout":
+                raise TimeoutError("Click may already have happened")
+            if failure == "evaluation":
+                raise ValueError("Evaluation failed; click outcome unknown")
+            return False
+
+        def dispose(self):
+            disposed.append(True)
+
+    browser = MessengerBrowser(tmp_path)
+
+    def prepare(chat, *args):
+        prepared.append(chat.key)
+        browser.page = SimpleNamespace(url=chat.url if failure != "conversation"
+                                       else "https://www.messenger.com/t/other")
+        browser._prepared = chat.key if failure != "unprepared" else None
+        browser._prepared_state = State()
+
+    monkeypatch.setattr(browser, "prepare", prepare)
+    service = MessengerService(browser)
+    batch = reviewed(service)
+    results = service.execute(batch, Event(), lambda result: None)
+    expected = "uncertain" if failure in {"timeout", "evaluation"} else "failed"
+    assert [result.status for result in results] == [expected, "not started"]
+    assert prepared == ["0"]
+    assert len(evaluations) == (0 if failure in {"conversation", "unprepared"} else 1)
+    with pytest.raises(ValueError):
+        service.execute(batch, Event(), lambda result: None)
+    with pytest.raises(ValueError):
+        browser.submit_once(batch.chats[0])
+    assert browser._prepared_state is None
+    assert disposed == [True]
+
+
 def test_cancel_and_stale_review():
     service = MessengerService(Browser())
     batch = reviewed(service)
