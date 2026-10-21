@@ -23,7 +23,7 @@ def builtin_suites():
             ('duplicates', 'Duplicate Finder'), ('large_files', 'Large Files'),
             ('security', 'Security'), ('network', 'Network'), ('settings', 'Settings'),
         )), True),
-        Suite('messenger', 'Messenger Sender', (Module('overview', 'Overview'),)),
+        Suite('messenger', 'Messenger Sender', (Module('overview', 'Overview'),), True),
         Suite('minecraft', 'Minecraft Tools', (Module('overview', 'Overview'),)),
     )
 

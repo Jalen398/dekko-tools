@@ -25,7 +25,7 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
           QT_QUICK_BACKEND: software
-      - run: python -m PyInstaller --noconfirm --windowed --name DekkoTools --icon src/dekko_tools/assets/dekko.ico --collect-all dekko_tools --collect-all PySide6 packaging/launch.py
+      - run: python -m PyInstaller --noconfirm --windowed --name DekkoTools --icon src/dekko_tools/assets/dekko.ico --collect-all dekko_tools --collect-all PySide6 --collect-all playwright packaging/launch.py
       - name: Validate packaged recovery with generated fixtures
         shell: pwsh
         run: |
@@ -33,6 +33,11 @@ jobs:
           if ($fixtureProcess.ExitCode -ne 0) {
             throw "Packaged recovery fixture check failed: $($fixtureProcess.ExitCode)"
           }
+      - name: Validate packaged Messenger with isolated generated fixtures
+        shell: pwsh
+        run: |
+          $fixtureProcess = Start-Process -FilePath '.\dist\DekkoTools\DekkoTools.exe' -ArgumentList '--messenger-fixture-check' -Wait -PassThru
+          if ($fixtureProcess.ExitCode -ne 0) { throw "Messenger fixture failed: $($fixtureProcess.ExitCode)" }
       - name: Smoke-test the packaged executable
         shell: pwsh
         env:

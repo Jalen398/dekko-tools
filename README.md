@@ -56,7 +56,7 @@ Original locations persist only in the protected local recovery journal. Do not 
 
 ## Not implemented yet
 
-Defender integration remains a clearly labeled roadmap page. Ping, packet-loss monitoring, persisted connection history, startup registration and editable scan exclusions remain pending. Security scanning is not enabled; permanent file deletion is limited to separately confirmed Recovery entries, and app removal uses the Windows handoff described above. Messenger Sender and Minecraft are independent reserved workspaces. The existing Messenger Sender has not been rebuilt or imported.
+Defender integration remains a clearly labeled roadmap page. Ping, packet-loss monitoring, persisted connection history, startup registration and editable scan exclusions remain pending. Security scanning is not enabled; permanent file deletion is limited to separately confirmed Recovery entries, and app removal uses the Windows handoff described above. Minecraft remains a reserved workspace. Messenger Sender is available as the preview described below.
 
 ## Run on Windows
 
@@ -120,3 +120,14 @@ This private repository is the canonical source of truth. Feature work stays on 
 ## Design implementation note
 
 The Figma mockup uses Roboto. The current native build uses the Windows system font, Segoe UI, to avoid bundling an unverified font asset. Colors, hierarchy and suite organization follow the approved design. Matching bundled typography is a later polish item.
+
+
+## Messenger Sender preview
+
+Requires installed Microsoft Edge on Windows. Open **Messenger Sender → Open Messenger**, sign in manually in its dedicated Edge window, then **Load up to 30 chats** or **Add current chat**. New rows start unchecked. Search and select the conversations you intend to message; the count includes hidden selections. Discovery may be partial and does not distinguish group chats from individuals.
+
+Write multiline text and/or choose one PNG/JPEG/WebP/GIF image (application limits: 20 MiB and 40 megapixels). **Review recipients and content** freezes recipients, text and image bytes. Check all recipients, then explicitly choose **Send to N chats**. Each receives a separate composition, without forwarding. Edits invalidate the review.
+
+**Stop** cancels remaining work, but cannot retract an attempted message. A failed or uncertain result stops the batch; there is no automatic retry or Enter fallback. **Submitted** means the expected conversation's composer cleared, not delivered or read. Inspect uncertain results and any leftover draft in Edge before starting another reviewed batch. Closing Dekko waits for active browser and Recovery work to settle.
+
+The dedicated browser profile keeps its login locally in your user data directory. No existing cookies are imported. No browser launches or messages send at app startup. The app does not persist message drafts or automatically resume batches. Live Messenger selectors and actual delivery have not been validated; the browser tests use intercepted synthetic pages only. See [validation and limitations](docs/messenger-validation.md).

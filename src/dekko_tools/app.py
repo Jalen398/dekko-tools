@@ -11,6 +11,12 @@ from PySide6.QtCore import Property, QEvent, QMetaObject, QObject, QTimer, QUrl,
 from PySide6.QtGui import QGuiApplication, QIcon
 from PySide6.QtQml import QQmlApplicationEngine
 
+from .bridge.messenger import MessengerBridge
+from .core.messenger_worker import MessengerWorker
+from .services.messenger_service import MessengerService
+from .services.messenger_browser import MessengerBrowser
+from platformdirs import user_data_path
+
 from .bridge.file_tools import FileToolsBridge
 from .bridge.apps import AppsBridge
 from .bridge.storage import StorageBridge
@@ -49,6 +55,8 @@ class Controller(QObject):
                                       marker_path=self.config_path.parent / 'uninstall-pending')
         self._recovery_worker = RecoveryWorker(lambda: recovery_session(self._storage_tools.policy_factory), self)
         self._recovery_tools = RecoveryBridge(self._storage_tools, self.file_scans, self._recovery_worker, self)
+        self._messenger_worker = MessengerWorker(lambda: MessengerService(MessengerBrowser(user_data_path('DekkoTools', appauthor=False) / 'messenger-profile')), self)
+        self._messenger_tools = MessengerBridge(self._messenger_worker, self)
         self._close_timer = QTimer(self)
         self._close_timer.setInterval(50)
         self._close_timer.timeout.connect(self._finish_close)
@@ -78,6 +86,10 @@ class Controller(QObject):
                 self._recovery_tools.refresh()
             self._timer.start()
             self.refresh()
+
+    @Property(QObject, constant=True)
+    def messengerTools(self):
+        return self._messenger_tools
 
     @Property(QObject, constant=True)
     def recoveryTools(self):
@@ -245,13 +257,17 @@ class Controller(QObject):
 
     @Slot(result=bool)
     def requestClose(self):
-        if self._recovery_tools.request_close():
+        recovery_closed = self._recovery_tools.request_close()
+        messenger_closed = self._messenger_tools.request_close()
+        if recovery_closed and messenger_closed:
             return True
         self._close_timer.start()
         return False
 
     def _finish_close(self):
-        if self._recovery_tools.request_close():
+        recovery_closed = self._recovery_tools.request_close()
+        messenger_closed = self._messenger_tools.request_close()
+        if recovery_closed and messenger_closed:
             self._close_timer.stop()
             self.closeReady.emit()
             if self._quit_requested:
@@ -270,6 +286,7 @@ class Controller(QObject):
             return
         self._stopped = True
         self._close_timer.stop()
+        self._messenger_tools.shutdown()
         self._recovery_tools.shutdown()
         self._timer.stop()
         self.tasks.shutdown()
