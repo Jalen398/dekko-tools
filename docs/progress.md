@@ -1,5 +1,11 @@
 # Development record
 
+## 2026-10-22: Security workspace
+
+Approved spec and implementation plan are on feature/security-defender, stacked on feature/messenger-sender. Implemented bounded Defender status reads, a persistent native Security page, Windows Security handoff, and a tested single-use scan/evidence contract. Direct production scan launching remains disabled under the approved fallback because live Windows event mapping/correlation has not been validated. No live antivirus scan or remediation action was performed.
+
+Local full suite: 344 passed, 52 platform skips; Ruff clean. Compact UI rendered and inspected; Windows status/harmless process fixtures and packaged checks await CI. No claim of native direct scan acceptance. The existing Actions artifact quota remains independent of source implementation.
+
 ## 2026-10-05: core dashboard milestone
 
 Canonical GitHub repository: Jalen398/dekko-tools. Branch: feature/core-dashboard.

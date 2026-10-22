@@ -38,6 +38,11 @@ jobs:
         run: |
           $fixtureProcess = Start-Process -FilePath '.\dist\DekkoTools\DekkoTools.exe' -ArgumentList '--messenger-fixture-check' -Wait -PassThru
           if ($fixtureProcess.ExitCode -ne 0) { throw "Messenger fixture failed: $($fixtureProcess.ExitCode)" }
+      - name: Validate packaged Security with harmless detached process
+        shell: pwsh
+        run: |
+          $fixtureProcess = Start-Process -FilePath '.\dist\DekkoTools\DekkoTools.exe' -ArgumentList '--security-fixture-check' -Wait -PassThru
+          if ($fixtureProcess.ExitCode -ne 0) { throw "Security fixture failed: $($fixtureProcess.ExitCode)" }
       - name: Smoke-test the packaged executable
         shell: pwsh
         env:

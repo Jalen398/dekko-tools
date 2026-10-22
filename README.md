@@ -122,7 +122,11 @@ This private repository is the canonical source of truth. Feature work stays on 
 The Figma mockup uses Roboto. The current native build uses the Windows system font, Segoe UI, to avoid bundling an unverified font asset. Colors, hierarchy and suite organization follow the approved design. Matching bundled typography is a later polish item.
 
 
-## Messenger Sender preview
+## Security preview
+
+Open **PC Tools → Security** to refresh Microsoft Defender protection status, signature update time and latest quick/full scan completion times. Missing readings stay Unknown; a failed refresh marks previous readings stale. Use **Open Windows Security** to start scans and inspect threats. Direct scan buttons are disabled until live Windows scan tracking is validated; automated fixtures do not enable them. See [Security validation](docs/security-validation.md).
+
+## Messenger Sender usage
 
 Requires installed Microsoft Edge on Windows. Open **Messenger Sender → Open Messenger**, sign in manually in its dedicated Edge window, then **Load up to 30 chats** or **Add current chat**. New rows start unchecked. Search and select the conversations you intend to message; the count includes hidden selections. Discovery may be partial and does not distinguish group chats from individuals.
 

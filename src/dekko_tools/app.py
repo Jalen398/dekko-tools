@@ -12,6 +12,7 @@ from PySide6.QtGui import QGuiApplication, QIcon
 from PySide6.QtQml import QQmlApplicationEngine
 
 from .bridge.messenger import MessengerBridge
+from .bridge.security import SecurityBridge
 from .core.messenger_worker import MessengerWorker
 from .services.messenger_service import MessengerService
 from .services.messenger_browser import MessengerBrowser
@@ -57,9 +58,11 @@ class Controller(QObject):
         self._recovery_tools = RecoveryBridge(self._storage_tools, self.file_scans, self._recovery_worker, self)
         self._messenger_worker = MessengerWorker(lambda: MessengerService(MessengerBrowser(user_data_path('DekkoTools', appauthor=False) / 'messenger-profile')), self)
         self._messenger_tools = MessengerBridge(self._messenger_worker, self)
+        self._security_tools = SecurityBridge(self)
         self._close_timer = QTimer(self)
         self._close_timer.setInterval(50)
         self._close_timer.timeout.connect(self._finish_close)
+        self._security_tools.closeApproved.connect(self._close_timer.start)
         self._quit_requested = False
         self._stopped = False
         self._metrics = {}
@@ -86,6 +89,10 @@ class Controller(QObject):
                 self._recovery_tools.refresh()
             self._timer.start()
             self.refresh()
+
+    @Property(QObject, constant=True)
+    def securityTools(self):
+        return self._security_tools
 
     @Property(QObject, constant=True)
     def messengerTools(self):
@@ -257,21 +264,31 @@ class Controller(QObject):
 
     @Slot(result=bool)
     def requestClose(self):
+        security_closed = self._security_tools.request_close()
+        if self._security_tools.closeNeedsConfirmation:
+            return False
         recovery_closed = self._recovery_tools.request_close()
         messenger_closed = self._messenger_tools.request_close()
-        if recovery_closed and messenger_closed:
+        if recovery_closed and messenger_closed and security_closed:
             return True
         self._close_timer.start()
         return False
 
     def _finish_close(self):
+        security_closed = self._security_tools.request_close()
         recovery_closed = self._recovery_tools.request_close()
         messenger_closed = self._messenger_tools.request_close()
-        if recovery_closed and messenger_closed:
+        if recovery_closed and messenger_closed and security_closed:
             self._close_timer.stop()
             self.closeReady.emit()
             if self._quit_requested:
                 QGuiApplication.quit()
+
+    @Slot()
+    def cancelClose(self):
+        self._quit_requested = False
+        self._close_timer.stop()
+        self._security_tools.keepOpen()
 
     def eventFilter(self, watched, event):
         if event.type() == QEvent.Quit:
@@ -286,6 +303,7 @@ class Controller(QObject):
             return
         self._stopped = True
         self._close_timer.stop()
+        self._security_tools.shutdown()
         self._messenger_tools.shutdown()
         self._recovery_tools.shutdown()
         self._timer.stop()
