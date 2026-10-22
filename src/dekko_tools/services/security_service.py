@@ -20,6 +20,7 @@ class SecurityService:
         self._watermark = 0
         self._request_at = None
         self._kind = None
+        self._submission_unknown = False
 
     @property
     def outstanding(self):
@@ -61,8 +62,11 @@ class SecurityService:
         self._request_at, self._kind = self.clock(), intent.scan_type
         self.observation = ScanObservation('requesting', self._kind,
                                            message='Requesting a Defender scan.')
+        self.process = None
+        self._submission_unknown = True
         try:
             self.process = self.adapter.launch_scan(intent.scan_type)
+            self._submission_unknown = False
         except Exception:
             self.observation = ScanObservation('unknown', self._kind,
                                                message='Scan request could not be confirmed. Check Windows Security.')
@@ -77,7 +81,7 @@ class SecurityService:
         code = self.poll_command()
         unknown = ScanObservation('unknown', self._kind,
                                   message='Scan outcome is unknown. Review Windows Security before another scan.')
-        if code not in {None, 0} or not read.events_complete:
+        if self._submission_unknown or code not in {None, 0} or not read.events_complete:
             self.observation = unknown
             return unknown
         records = read.events

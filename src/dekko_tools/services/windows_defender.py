@@ -95,7 +95,7 @@ class WindowsDefenderAdapter:
         if os.name != 'nt':
             return False
         try:
-            os.startfile('windowsdefender:')
+            os.startfile('ms-settings:windowsdefender')
             return True
         except OSError:
             return False

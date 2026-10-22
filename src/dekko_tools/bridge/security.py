@@ -185,9 +185,13 @@ class SecurityBridge(QObject):
 
     @Slot()
     def openWindowsSecurity(self):
-        if not self._closed and not self.adapter.open_windows_security():
+        if self._closed:
+            return
+        if self.adapter.open_windows_security():
+            self._notice = 'Windows Security settings opened. Choose Open Windows Security there.'
+        else:
             self._notice = 'Open Windows Security from the Windows Start menu.'
-            self.changed.emit()
+        self.changed.emit()
 
     def request_close(self):
         if not self._allow_close and (self._launch_id is not None or self.service.outstanding):

@@ -140,3 +140,23 @@ def test_production_adapter_cannot_launch():
     adapter = WindowsDefenderAdapter()
     with pytest.raises(RuntimeError):
         adapter.launch_scan('QuickScan')
+
+
+@pytest.mark.parametrize('previous_success', [False, True])
+def test_launch_exception_never_uses_old_process_or_becomes_requesting(previous_success):
+    s, a = service()
+    read = baseline()
+    if previous_success:
+        s.launch(s.prepare('QuickScan'), read)
+        a.process.code = 0
+        read = replace(read, events=(event(1, 'old', 'started'), event(2, 'old', 'finished')))
+        assert s.observe(read).state == 'finished'
+    def failed(kind):
+        raise OSError('Submission may already have occurred')
+    a.launch_scan = failed
+    with pytest.raises(OSError):
+        s.launch(s.prepare('QuickScan'), read)
+    assert s.observe(read).state == 'unknown'
+    read = replace(read, events=read.events + (event(3, 'other', 'started'), event(4, 'other', 'finished')))
+    assert s.observe(read).state == 'unknown'
+    assert not s.eligible(read)

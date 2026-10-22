@@ -20,8 +20,13 @@ Status calls are fixed local Get-MpComputerStatus scripts using system PowerShel
 
 No live scan, threat-removal action or user-file change was performed during development. Full-machine scans and malware samples are not used in CI. Artifact upload quota can block downloadable delivery separately from source tests and packaging.
 
+The Windows Security handoff uses the documented `ms-settings:windowsdefender` route. Choose Open Windows Security on that Windows settings page. Handler failure falls back to an instruction to use Start; interactive handler behavior remains a user-machine acceptance check.
+
+Independent review found one Important latent-contract issue: a failed subsequent scan request could reuse an old command exit result. Two regressions reproduced it; submission ownership is now reset and launch uncertainty cannot be resolved by stale process evidence. A Minor deferred issue remains in the gated scan UI: elapsed time continues advancing after a terminal observation instead of freezing at the end time. It does not affect the shipped status/handoff capability.
+
 ## Sources
 
 - https://learn.microsoft.com/en-us/powershell/module/defender/get-mpcomputerstatus
 - https://learn.microsoft.com/en-us/powershell/module/defender/start-mpscan
 - https://learn.microsoft.com/en-us/defender-endpoint/troubleshoot-microsoft-defender-antivirus
+- https://learn.microsoft.com/en-us/windows/apps/develop/launch/launch-settings

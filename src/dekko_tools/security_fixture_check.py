@@ -31,14 +31,19 @@ def run_check() -> int:
         command = ([sys.executable, '--security-fixture-parent'] if getattr(sys, 'frozen', False)
                    else [sys.executable, '-m', 'dekko_tools.security_fixture_check', '--parent'])
         result = subprocess.run(command, env=env, timeout=15, check=False)
-        if result.returncode != 0 or marker.exists():
-            return 1  # Parent must exit before the child produces its marker.
+        if result.returncode != 0:
+            print('Security fixture: parent failed', result.returncode, flush=True)
+            return 2
+        if marker.exists():
+            print('Security fixture: marker existed before parent exit was observed', flush=True)
+            return 3
         deadline = time.monotonic() + 15
         while time.monotonic() < deadline:
             if marker.exists():
-                return 0 if marker.read_text() == 'completed' else 1
+                return 0 if marker.read_text() == 'completed' else 4
             time.sleep(.05)
-        return 1
+        print('Security fixture: detached child did not produce marker within 15 seconds', flush=True)
+        return 5
 
 
 if __name__ == '__main__':

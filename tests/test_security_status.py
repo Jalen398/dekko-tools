@@ -64,3 +64,21 @@ def test_read_query_uses_explicit_bounds(monkeypatch):
     assert kwargs == {'timeout': 15, 'max_bytes': 256 * 1024}
     assert '-NoProfile' in argv and '-NonInteractive' in argv
     assert 'Start-MpScan' not in argv[-1]
+
+
+def test_windows_security_handoff_uses_documented_fixed_uri(monkeypatch):
+    from types import SimpleNamespace
+    from dekko_tools.services import windows_defender as module
+    calls = []
+    monkeypatch.setattr(module, 'os', SimpleNamespace(name='nt', startfile=calls.append))
+    assert module.WindowsDefenderAdapter().open_windows_security()
+    assert calls == ['ms-settings:windowsdefender']
+
+
+def test_windows_security_missing_handler_returns_failure(monkeypatch):
+    from types import SimpleNamespace
+    from dekko_tools.services import windows_defender as module
+    def unavailable(uri):
+        raise OSError('Missing handler')
+    monkeypatch.setattr(module, 'os', SimpleNamespace(name='nt', startfile=unavailable))
+    assert not module.WindowsDefenderAdapter().open_windows_security()
