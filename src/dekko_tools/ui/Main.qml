@@ -8,6 +8,20 @@ ApplicationWindow {
     id: window
     onClosing: function(close) { close.accepted = backend.requestClose(); }
     Connections { target: backend; function onCloseReady() { window.close(); } }
+    Dialog {
+        id: securityClose; parent: Overlay.overlay; modal: true; title: "Close Dekko Tools?"
+        anchors.centerIn: parent; width: Math.min(430, window.width - 24)
+        closePolicy: Popup.NoAutoClose
+        visible: backend.securityTools.closeNeedsConfirmation
+        contentItem: ColumnLayout {
+            Text { text: "Windows may continue scanning after Dekko closes. Review the result in Windows Security."; Layout.fillWidth: true; wrapMode: Text.Wrap; color: "#edf5ff" }
+            RowLayout {
+                ActionButton { text: "Keep open"; onClicked: backend.cancelClose() }
+                ActionButton { text: "Close"; onClicked: backend.securityTools.allowClose() }
+            }
+        }
+        background: Rectangle { color: "#101b29"; radius: 12 }
+    }
     width: Math.min(1400, Math.max(1, Screen.desktopAvailableWidth - 48))
     height: Math.min(900, Math.max(1, Screen.desktopAvailableHeight - 64))
     minimumWidth: Math.min(640, Math.max(1, Screen.desktopAvailableWidth - 48))
@@ -102,7 +116,7 @@ ApplicationWindow {
                 }
                 Loader {
                     Layout.fillWidth: true
-                    sourceComponent: backend.suiteId === "messenger" ? messengerPage : backend.suiteId !== "pc_tools" ? futureSuite : backend.moduleId === "dashboard" ? dashboard : backend.moduleId === "large_files" ? largeFilesPage : backend.moduleId === "duplicates" ? duplicatesPage : backend.moduleId === "cleaner" ? cleanerPage : backend.moduleId === "network" ? networkPage : backend.moduleId === "settings" ? settingsPage : upcomingTool
+                    sourceComponent: backend.suiteId === "messenger" ? messengerPage : backend.suiteId !== "pc_tools" ? futureSuite : backend.moduleId === "dashboard" ? dashboard : backend.moduleId === "large_files" ? largeFilesPage : backend.moduleId === "duplicates" ? duplicatesPage : backend.moduleId === "cleaner" ? cleanerPage : backend.moduleId === "security" ? securityPage : backend.moduleId === "network" ? networkPage : backend.moduleId === "settings" ? settingsPage : upcomingTool
                 }
                 Text { text: "DEKKO TOOLS  /  LIVE LOCAL READINGS  /  NO AUTOMATIC FILE CHANGES"; color: "#9bafc5"; font.pixelSize: 10; Layout.topMargin: 8; Layout.bottomMargin: 22; wrapMode: Text.Wrap; Layout.fillWidth: true }
             }
@@ -155,7 +169,7 @@ ApplicationWindow {
                         Text { text: "Defender not connected yet"; color: "#9bafc5"; font.pixelSize: 17; wrapMode: Text.Wrap; Layout.fillWidth: true }
                         Text { text: "Security integration is a separate milestone. No protection status is inferred from this dashboard."; color: "#9bafc5"; font.pixelSize: 13; wrapMode: Text.Wrap; Layout.fillWidth: true }
                         Item { Layout.fillHeight: true }
-                        ActionButton { text: "View Security roadmap"; Layout.fillWidth: true; onClicked: backend.selectModule("security") }
+                        ActionButton { text: "Open Security"; Layout.fillWidth: true; onClicked: backend.selectModule("security") }
                     }
                 }
                 Panel {
@@ -182,6 +196,10 @@ ApplicationWindow {
                 }
             }
         }
+    }
+    Component {
+        id: securityPage
+        Security { security: backend.securityTools }
     }
     Component {
         id: networkPage
